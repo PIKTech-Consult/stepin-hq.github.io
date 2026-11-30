@@ -10,6 +10,13 @@
     "video_enabled": false,
     "video_url": ""
   },
+  "header": {
+    "nav_application": "Application",
+    "nav_features": "Features",
+    "nav_how_it_works": "How it works",
+    "nav_gallery": "STEP IN Gallery",
+    "request_demo": "Request a Demo"
+  },
   "features": {
     "badge": "FEATURES",
     "title": "Our Platform Facilitates",
