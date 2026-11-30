@@ -41,6 +41,13 @@
     "video_enabled": false,
     "video_url": ""
   },
+  "header": {
+    "nav_application": "Приложение",
+    "nav_features": "Функции",
+    "nav_how_it_works": "Как работи",
+    "nav_gallery": "STEP IN Галерия",
+    "request_demo": "Заявете демо"
+  },
   "workflow": {
     "badge": "ПРИЛОЖЕНИЕ",
     "title": "Създадена за вашия процес",

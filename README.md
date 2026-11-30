@@ -1,2 +1,390 @@
 # stepin-hq.github.io
-Main website container app
+
+Marketing website for **STEP IN**, a B2B platform for immersive VR walkthroughs aimed at real estate, architecture and interior design. The site has two parts:
+
+- **Main page** (`/`, `/bg/`): the product landing page.
+- **Gallery** (`/gallery`, `/bg/gallery`): the physical showroom (projection walkthroughs, curated furniture, VR sessions, partner brands).
+
+Both parts come in **English** and **Bulgarian**. Non-developers edit all copy and images through a built-in **content manager (Decap CMS)** at `/admin/`.
+
+Live URL: `https://piktech-consult.github.io/stepin-hq.github.io/`
+
+---
+
+## Table of contents
+
+1. [Tech stack](#tech-stack)
+2. [Local development](#local-development)
+3. [Repository layout](#repository-layout)
+4. [How the site works](#how-the-site-works)
+5. [Content manager (CMS)](#content-manager-cms)
+6. [Contact forms and lead capture](#contact-forms-and-lead-capture)
+7. [Deployment](#deployment)
+8. [Configuration reference](#configuration-reference)
+9. [Maintenance recipes](#maintenance-recipes)
+10. [Known issues and gotchas](#known-issues-and-gotchas)
+
+---
+
+## Tech stack
+
+| Concern            | Tool                                                              |
+| ------------------ | ----------------------------------------------------------------- |
+| Static site        | [Astro 4](https://docs.astro.build) (static output, no SSR)       |
+| Styling            | Tailwind CSS 3 (`@astrojs/tailwind`) + `src/styles/global.css`    |
+| i18n               | Astro built-in i18n routing + JSON translation files              |
+| Page transitions   | Astro View Transitions (`<ViewTransitions />`)                    |
+| Content editing    | [Decap CMS 3](https://decapcms.org) loaded from unpkg             |
+| CMS authentication | GitHub OAuth through a Cloudflare Worker proxy                    |
+| Contact forms      | [Web3Forms](https://web3forms.com) (form-to-email API)            |
+| Hosting            | GitHub Pages, deployed by GitHub Actions                          |
+| Fonts              | Google Fonts (Onest, Manrope, Cormorant Garamond, Antic Didone)   |
+
+The repo has no test suite, linter or backend.
+
+---
+
+## Local development
+
+Requirements: **Node 20** (the version CI uses) and npm.
+
+```bash
+npm install        # install dependencies
+npm run dev        # dev server at http://localhost:4321/stepin-hq.github.io/
+npm run build      # production build into dist/
+npm run preview    # serve the dist/ build locally
+```
+
+> The site is served under the base path `/stepin-hq.github.io`, so `http://localhost:4321/` on its own returns 404. Use the full path.
+
+To type-check `.astro` files (optional, not installed by default):
+
+```bash
+npx astro check    # asks to install @astrojs/check + typescript on first run
+```
+
+---
+
+## Repository layout
+
+```text
+.github/workflows/deploy.yml   CI: build and deploy to GitHub Pages on push to main
+astro.config.mjs               site URL, base path, i18n locales
+tailwind.config.mjs            brand colours, fonts, breakpoints
+public/
+  admin/config.yml             Decap CMS backend config (GitHub repo + OAuth proxy)
+  images/                      CMS-managed images (uploads land here)
+  favicon*, site.webmanifest
+src/
+  pages/
+    index.astro                EN main page (+ intro animation)
+    gallery.astro              EN gallery
+    bg/index.astro             BG main page (+ its own copy of the intro animation)
+    bg/gallery.astro           BG gallery
+    admin/index.astro          CMS admin page; holds the CMS field schema
+  i18n/
+    en.json / bg.json          main page content (CMS-editable)
+    en.gallery.json / bg.gallery.json   gallery content (CMS-editable)
+    index.ts                   useTranslations(locale) helper
+  components/                  one component per page section, plus modals
+  layouts/BaseLayout.astro     <head>, fonts, themes, View Transition patches
+  assets/                      SVG icons bundled by Astro (not CMS-managed)
+  styles/global.css
+```
+
+---
+
+## How the site works
+
+### Content flow
+
+```text
+src/i18n/*.json  ──►  useTranslations(locale)  ──►  section components  ──►  static HTML
+       ▲
+       └── edited by hand, or committed by Decap CMS from /admin/
+```
+
+- Each section component (`Hero`, `Features`, `Workflow`, ...) reads `Astro.currentLocale` and calls `useTranslations()` from [src/i18n/index.ts](src/i18n/index.ts).
+- `useTranslations()` returns the base JSON (`en.json` or `bg.json`) with the gallery JSON merged in under `.gallery`.
+- TypeScript types are inferred from the **English** files (`typeof en`). The Bulgarian files must have the **same shape**. A missing key in `bg.json` renders as `undefined` without any build error.
+
+### Routing and i18n
+
+Configured in [astro.config.mjs](astro.config.mjs):
+
+- `base: '/stepin-hq.github.io'`: every internal URL must include the base path. Components do this with `import.meta.env.BASE_URL` (for images) or `getRelativeLocaleUrl()` from `astro:i18n` (for links).
+- `prefixDefaultLocale: false`: English lives at `/`, Bulgarian at `/bg/`.
+- Each locale has its own page file in `src/pages/` and `src/pages/bg/`.
+
+### Themes
+
+`BaseLayout` takes a `theme` prop (`dark`, `light`, `gallery`, `gray`) that sets the body colours and `data-theme`. The main page uses `gray`, the gallery uses `gallery` (cream/light).
+
+### Intro animation
+
+The main page plays an intro once per browser session: a perspective grid, then a VR-headset-shaped "portal" mask that expands to reveal the hero. Its moving parts:
+
+- The intro markup, styles and script are inline in `src/pages/index.astro` and `src/pages/bg/index.astro`.
+- `sessionStorage['stepin-intro-played']` records that it has played. Inline scripts check it **before paint** to avoid flashes.
+- `BaseLayout`'s `astro:before-swap` handler strips the intro overlay from the incoming document during View Transition navigations (for example a language switch).
+- The EN page uses an **SVG `mask=""` attribute** because CSS `mask:url(#id)` on HTML elements is unreliable on iOS Safari. See [Known issues](#known-issues-and-gotchas) for how the BG page differs.
+
+To replay the intro while developing, clear session storage (DevTools → Application → Session Storage) or open a new tab.
+
+---
+
+## Content manager (CMS)
+
+The repo ships with **Decap CMS**, a Git-based content manager. It edits the JSON files in `src/i18n/` and uploads images to `public/images/`. Every save is a **Git commit to `main`**, and that commit triggers a redeploy.
+
+> It is a content management system, not a customer-relationship tool. Leads from the contact forms do not go to the CMS. They are emailed through Web3Forms ([see below](#contact-forms-and-lead-capture)).
+
+### Architecture
+
+```text
+Browser ─► /stepin-hq.github.io/admin/            (src/pages/admin/index.astro)
+              │  loads decap-cms.js from unpkg, CMS.init({ collections })
+              │  merges public/admin/config.yml (backend settings)
+              ▼
+         "Login with GitHub"
+              │
+              ▼
+   Cloudflare Worker OAuth proxy
+   https://stepin-landing-page-decap-proxy.misty-cloud-ad25.workers.dev/auth
+              │  exchanges the GitHub OAuth code for a token
+              ▼
+   GitHub API ─► commits to PIKTech-Consult/stepin-hq.github.io @ main
+              │
+              ▼
+   GitHub Actions deploy (~1–2 min) ─► live site updated
+```
+
+The configuration is split across two files:
+
+| File | Holds |
+| ---- | ----- |
+| [public/admin/config.yml](public/admin/config.yml) | Backend: GitHub repo, branch, OAuth proxy URL, media folders |
+| [src/pages/admin/index.astro](src/pages/admin/index.astro) | Collections and **field schema** (`contentFields`, `galleryFields`), passed to `CMS.init()` |
+
+The OAuth proxy (Cloudflare Worker) **is not in this repository**. It is deployed separately on the Cloudflare account `misty-cloud-ad25` and holds the GitHub OAuth App client ID/secret.
+
+### Who can log in
+
+Anyone with **write access** to `PIKTech-Consult/stepin-hq.github.io` on GitHub. To give an editor access, add them as a collaborator (Write role) on the GitHub repo. Nothing needs to change in the CMS itself.
+
+### Collections
+
+| Collection | Entry | File |
+| ---------- | ----- | ---- |
+| **Main Page** | English (EN) | `src/i18n/en.json` |
+|               | Bulgarian (BG) | `src/i18n/bg.json` |
+| **Gallery**   | English (EN) | `src/i18n/en.gallery.json` |
+|               | Bulgarian (BG) | `src/i18n/bg.gallery.json` |
+
+**Main Page** sections: Hero, Features, Workflow (audiences), What is STEPIN?, Gallery Header, Footer, How it Works, Contact CTA.
+**Gallery** sections: Browser tab title, Hero, Services, Brands, Reserve Session CTA, Contact modal.
+
+Live preview is turned off (`editor: { preview: false }`). Check changes on the live site after the deploy finishes.
+
+### Using the CMS: examples
+
+Open `https://piktech-consult.github.io/stepin-hq.github.io/admin/` and click **Login with GitHub**.
+
+#### Example 1: Change the hero headline
+
+1. **Main Page → English (EN) → Hero**.
+2. The headline has three parts: `Title — start` ("Immersive"), `Title — highlight (blue gradient)` ("VR Walkthroughs") and `Title — end` ("for Real Estate & Design"). Only the middle part gets the blue gradient.
+3. Edit the parts and click **Publish → Publish now**.
+4. Repeat in **Bulgarian (BG)**. The languages are separate entries and are **not** synced.
+5. Wait 1–2 minutes for the GitHub Actions deploy, then hard-refresh the site.
+
+#### Example 2: Turn on the "Watch the Experience" video button
+
+1. **Main Page → English (EN) → Hero**.
+2. Tick **Show video button**.
+3. Paste a YouTube link into **YouTube video URL**, for example `https://www.youtube.com/watch?v=abc123`. `youtu.be/abc123` links and a bare video ID also work.
+4. Publish. The button opens the video in a modal (`VideoModal.astro`).
+5. Do the same in BG if the button should show on the Bulgarian page.
+
+#### Example 3: Replace a photo in "Built for your workflow"
+
+1. **Main Page → English (EN) → Workflow → Audiences → Interior Designers**.
+2. Click **Photo → Choose different image → Upload** and pick a JPG.
+3. Update **Image alt text** so it describes the new photo.
+4. Publish. The file is committed to `public/images/` and the field stores `/images/<file>.jpg`.
+5. The image field is separate for each language, so set the same image in BG.
+
+#### Example 4: Add a partner brand to the Gallery
+
+1. **Gallery → English (EN) → Brands section → Brand items → Add brand items**.
+2. Fill in **Brand name** and **Description**, and upload a **Logo image** (optional; a transparent PNG/JPG about 200×100 works best).
+3. Drag to reorder if needed, then Publish.
+4. Add the same brand under **Gallery → Bulgarian (BG)** with translated text.
+
+#### Example 5: Mark a feature as "Coming Soon"
+
+1. **Main Page → English (EN) → Features → Feature items → (item)**.
+2. Enter `(Coming Soon)` in **Coming Soon label**. Leave it blank to hide the label.
+3. Publish, and repeat in BG (e.g. `(Очаквайте скоро)`).
+
+#### Example 6: Edit contact form wording
+
+- Main page form: **Main Page → Contact CTA** (modal title, placeholders, submit label, success message).
+- Gallery form: **Gallery → Contact modal**.
+
+#### What the CMS cannot change
+
+These things live in code and need a developer:
+
+- **Header navigation labels** ("Application", "Features", ...). They are hard-coded in `Header.astro` with a `locale === 'bg'` ternary.
+- **Section icons** in Features, What is STEPIN? and How it Works. These are SVGs in `src/assets/`, matched to items **by position**. See [gotchas](#known-issues-and-gotchas).
+- Page `<title>` of the main page (set in `src/pages/index.astro` / `bg/index.astro`).
+- Colours, layout, fonts, and the intro animation.
+- Contact form destination emails (configured in Web3Forms).
+
+### Running the CMS locally (optional)
+
+By default the CMS always commits to GitHub, even from `localhost`. To try schema changes without touching `main`, use Decap's local backend:
+
+1. Temporarily add `local_backend: true` at the top level of `public/admin/config.yml` (do not commit it).
+2. In one terminal: `npx decap-server`. In another: `npm run dev`.
+3. Open `http://localhost:4321/stepin-hq.github.io/admin/`. Edits are now written straight to your working tree.
+
+### Adding a new editable field (developer workflow)
+
+Example: add an optional `note` line under the Contact CTA subtitle.
+
+1. **Content.** Add the key to **both** `src/i18n/en.json` and `src/i18n/bg.json`:
+   ```json
+   "contact_cta": {
+     "title": "...",
+     "note": "Replies within one business day."
+   }
+   ```
+2. **Schema.** In [src/pages/admin/index.astro](src/pages/admin/index.astro), add the field to the `contact_cta` object in `contentFields`:
+   ```js
+   { label: 'Small note under subtitle', name: 'note', widget: 'string', required: false },
+   ```
+   Use `galleryFields` for gallery content. The same field list serves both the EN and BG entries.
+3. **Render.** Use it in the component (`src/components/ContactCTA.astro`):
+   ```astro
+   {t.contact_cta.note && <p class="font-onest text-sm text-[#CDD4E4]">{t.contact_cta.note}</p>}
+   ```
+4. Run `npm run dev`, check both `/` and `/bg/`, then commit.
+
+> Decap rewrites the JSON file on save and **drops keys that are not in the schema**. A key added to the JSON but not to `contentFields`/`galleryFields` disappears the next time someone saves that entry in the CMS.
+
+---
+
+## Contact forms and lead capture
+
+Both "Request a Demo" (main page) and "Request a Session" (gallery) open `ContactModal.astro`. It POSTs `name`, `email` and `message` to `https://api.web3forms.com/submit`. Web3Forms then emails the submission to the address linked to the access key.
+
+| Form | Component | Web3Forms access key |
+| ---- | --------- | -------------------- |
+| Main page "Request a Demo" | [src/components/ContactCTA.astro](src/components/ContactCTA.astro) | `77915ddd-…` |
+| Gallery "Request a Session" | [src/components/GalleryPage.astro](src/components/GalleryPage.astro) | `3c877b51-…` |
+
+- Web3Forms access keys are public by design (they only allow sending to the pre-registered address), so having them in the source is expected.
+- **To change where leads are emailed**, log in to the Web3Forms dashboard for that key, or create a new key there and replace the `accessKey` prop in the component.
+- Submissions are **not stored** anywhere in this repo or site. The email inbox is the only record. To keep leads in a real CRM (HubSpot, Pipedrive, ...), set up forwarding or a webhook in Web3Forms, or point the `fetch` in `ContactModal.astro` at the CRM's form API.
+
+### Opening a modal from any element
+
+Any element with `data-open-modal="<modal id>"` opens that modal:
+
+```astro
+<button class="btn-primary" data-open-modal="main-contact-modal">Talk to us</button>
+```
+
+To add a new form, render another `<ContactModal id="..." accessKey="..." title="..." />`. Each modal wires itself up on `astro:page-load`.
+
+---
+
+## Deployment
+
+[.github/workflows/deploy.yml](.github/workflows/deploy.yml) runs on every push to `main` (including CMS commits) and on manual dispatch:
+
+1. `npm ci` on Node 20
+2. `npm run build` → `dist/`
+3. Upload and deploy to GitHub Pages
+
+One-time repo setting: **Settings → Pages → Source = GitHub Actions**.
+
+To redeploy without a code change, go to **Actions → Deploy to GitHub Pages → Run workflow**.
+
+To roll back bad content, revert the commit (`git revert <sha>` and push). CMS edits are ordinary commits, so they show in `git log` with the editor's GitHub identity.
+
+---
+
+## Configuration reference
+
+| Setting | Location | Notes |
+| ------- | -------- | ----- |
+| Site URL / base path | `astro.config.mjs` (`site`, `base`) | Change both if moving to a custom domain (set `base: '/'` for a root domain and add `public/CNAME`) |
+| Locales | `astro.config.mjs` (`i18n.locales`) | `['en', 'bg']`, default `en` |
+| CMS repo / branch | `public/admin/config.yml` (`backend.repo`, `backend.branch`) | |
+| CMS OAuth proxy | `public/admin/config.yml` (`backend.base_url`, `auth_endpoint`) | Cloudflare Worker, managed outside this repo |
+| CMS media folder | `public/admin/config.yml` **and** `src/pages/admin/index.astro` | `public/images` → served as `/images` |
+| CMS fields | `src/pages/admin/index.astro` | `contentFields`, `galleryFields` |
+| Decap version | `src/pages/admin/index.astro` | `decap-cms@^3.0.0` from unpkg (floating major) |
+| Form keys | `ContactCTA.astro`, `GalleryPage.astro` | `accessKey` prop |
+| Brand colours / fonts / breakpoints | `tailwind.config.mjs` | Custom `xs: 390px`, `xl: 1440px`, `2xl: 1920px` |
+| Google Fonts | `src/layouts/BaseLayout.astro` | |
+
+---
+
+## Maintenance recipes
+
+### Add a feature, card or step that needs an icon
+
+`Features`, `WhatIsStepin` and `HowItWorks` pair each content item with an icon **by array index**:
+
+```ts
+const icons = [vrWalkthroughsSrc, linkSharingSrc, /* ... */];
+const features = t.features.items.map((item, i) => ({ ...item, icon: icons[i] }));
+```
+
+1. Add the SVG to `src/assets/`.
+2. Import it in the component and append it to `icons` at the position matching the new item.
+3. Add the item (via the CMS or JSON) in **both** languages, in the same order.
+
+### Add a new language (e.g. German)
+
+1. `astro.config.mjs`: add `'de'` to `i18n.locales`.
+2. Create `src/i18n/de.json` and `src/i18n/de.gallery.json` (copy the EN files and translate).
+3. `src/i18n/index.ts`: import them and extend the `locale === ...` selection.
+4. Create `src/pages/de/index.astro` and `src/pages/de/gallery.astro` (copy from `bg/`).
+5. `Header.astro` / `GalleryHeader.astro`: add the language switcher entry, and translations for the hard-coded nav labels.
+6. `src/pages/admin/index.astro`: add `de` file entries to both collections.
+
+### Add a new page section
+
+1. Create `src/components/MySection.astro` that uses `useTranslations(Astro.currentLocale ?? 'en')`.
+2. Add a `my_section` object to `en.json` and `bg.json`.
+3. Add a matching object field to `contentFields` in the admin page.
+4. Include `<MySection />` in **both** `src/pages/index.astro` and `src/pages/bg/index.astro`.
+
+### Dependency updates
+
+```bash
+npm outdated
+npm update            # stays within the ^ ranges in package.json
+npm run build && npm run preview
+```
+
+Moving to Astro 5 is a major upgrade. Read the Astro migration guide first; `ViewTransitions` was renamed `ClientRouter` there.
+
+---
+
+## Known issues and gotchas
+
+- **EN and BG main pages carry separate intro implementations.** `src/pages/index.astro` uses the newer SVG-attribute mask plus a headset "rim" layer (the iOS Safari fix). `src/pages/bg/index.astro` still uses the older CSS `mask:url(#gi-mask)` on a `<div>`, which is unreliable on iOS. Port intro changes to both files. Moving the intro into a shared component would remove the duplication.
+- **Icons are matched by position.** Adding a 7th feature (or a 4th card/step) in the CMS gives it no icon (a broken `<img>`). Reordering items in the CMS does **not** move their icons.
+- **Languages are independent CMS entries.** Lists (features, audiences, brands, ...) must be kept in the same order and length by hand.
+- **CMS saves drop unknown keys.** See [Adding a new editable field](#adding-a-new-editable-field-developer-workflow).
+- **Images must go through the base path.** CMS image values look like `/images/foo.jpg`. Components prefix them with `import.meta.env.BASE_URL`. Do the same in new components, or images will 404 on GitHub Pages.
+- **Duplicate images.** Several JPGs exist in both `public/images/` (used) and `src/assets/` (apparently unused). Edit the `public/images/` copies.
+- **`site.webmanifest` is incomplete.** It references `/android-chrome-*.png`, but those files live in `src/assets/`, not `public/`, and the paths ignore the base path. `name`/`short_name` are also empty.
+- **Decap is loaded from a floating CDN version** (`decap-cms@^3.0.0`). A new 3.x release could change admin behaviour without any commit here. Pin an exact version if that becomes a problem.
+- **The OAuth proxy is a single point of failure for editing.** If the Cloudflare Worker or its GitHub OAuth App secret breaks, CMS login fails, but the public site is unaffected. Developers can always edit the JSON files directly.
