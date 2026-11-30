@@ -13,6 +13,49 @@ export const prerender = true;
   <body>
     <script is:inline>
       window.CMS_MANUAL_INIT = true;
+
+      // Fix image previews in the editor. Image fields store "/images/<file>" (the
+      // public_folder), and Decap uses that value as the preview URL. Nothing is served
+      // there: the site lives under a base path and the originals are in
+      // src/assets/images/ (the build only publishes optimised copies). Point previews at
+      // the original file instead: the dev server when running locally (covers uncommitted
+      // uploads with `npx decap-server`), otherwise the file on GitHub, which is available
+      // as soon as the CMS commits it. Requires the repository to stay public.
+      (function fixImagePreviews() {
+        var REPO = 'PIKTech-Consult/stepin-hq.github.io';
+        var BRANCH = 'main';
+        var MEDIA_FOLDER = 'src/assets/images/';
+        var wrongPrefix = location.origin + '/images/';
+        var isLocal = location.hostname === 'localhost' || location.hostname === '127.0.0.1';
+        var base = location.pathname.replace(/admin\/.*$/, '');
+        var rightPrefix = isLocal
+          ? location.origin + base + MEDIA_FOLDER
+          : 'https://raw.githubusercontent.com/' + REPO + '/' + BRANCH + '/' + MEDIA_FOLDER;
+
+        function fix(img) {
+          if (img.src && img.src.indexOf(wrongPrefix) === 0) {
+            img.src = rightPrefix + img.src.slice(wrongPrefix.length);
+          }
+        }
+
+        new MutationObserver(function (mutations) {
+          mutations.forEach(function (m) {
+            if (m.type === 'attributes') return fix(m.target);
+            m.addedNodes.forEach(function (node) {
+              if (node.nodeType !== 1) return;
+              if (node.tagName === 'IMG') fix(node);
+              if (node.querySelectorAll) node.querySelectorAll('img').forEach(fix);
+            });
+          });
+        }).observe(document.documentElement, {
+          subtree: true, childList: true, attributes: true, attributeFilter: ['src'],
+        });
+      })();
+      // Shown under every image field. The build only converts these formats; anything
+      // else (e.g. HEIC photos from iPhones) makes the deploy fail.
+      var IMAGE_HINT = 'JPG, PNG or WebP. Any size: the website resizes it automatically. '
+        + 'iPhone photos in HEIC format must be exported as JPG first.';
+
       const contentFields = [
         {
           label: 'Hero', name: 'hero', widget: 'object',
@@ -54,7 +97,7 @@ export const prerender = true;
               fields: [
                 { label: 'Heading', name: 'heading', widget: 'string' },
                 { label: 'Body', name: 'body', widget: 'text' },
-                { label: 'Photo', name: 'image', widget: 'image' },
+                { label: 'Photo', name: 'image', widget: 'image', hint: IMAGE_HINT },
                 { label: 'Image alt text', name: 'image_alt', widget: 'string' },
               ]
             },
@@ -149,7 +192,7 @@ export const prerender = true;
             { label: 'Body', name: 'body', widget: 'text' },
             { label: 'Primary CTA button', name: 'cta_primary', widget: 'string' },
             { label: 'Secondary CTA button', name: 'cta_secondary', widget: 'string' },
-            { label: 'Hero image', name: 'hero_image', widget: 'image' },
+            { label: 'Hero image', name: 'hero_image', widget: 'image', hint: IMAGE_HINT },
             { label: 'Watermark text', name: 'watermark', widget: 'string' },
           ]
         },
@@ -162,7 +205,7 @@ export const prerender = true;
               fields: [
                 { label: 'Title', name: 'title', widget: 'string' },
                 { label: 'Description', name: 'desc', widget: 'text' },
-                { label: 'Photo', name: 'image', widget: 'image' },
+                { label: 'Photo', name: 'image', widget: 'image', hint: IMAGE_HINT },
               ]
             },
           ]
@@ -177,7 +220,7 @@ export const prerender = true;
               fields: [
                 { label: 'Brand name', name: 'name', widget: 'string' },
                 { label: 'Description', name: 'desc', widget: 'text' },
-                { label: 'Logo image', name: 'logo', widget: 'image', required: false },
+                { label: 'Logo image', name: 'logo', widget: 'image', required: false, hint: IMAGE_HINT },
               ]
             },
           ]

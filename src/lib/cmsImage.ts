@@ -8,8 +8,17 @@ const images = import.meta.glob<ImageMetadata>(
   { eager: true, import: 'default' },
 );
 
+const SUPPORTED = /\.(jpe?g|png|webp|avif|gif)$/i;
+
 export function cmsImage(path: string): ImageMetadata {
   const name = path.split('/').pop() ?? '';
+  if (!SUPPORTED.test(name)) {
+    throw new Error(
+      `CMS image "${path}" has an unsupported format. ` +
+        'Use JPG, PNG or WebP (iPhone HEIC photos must be exported as JPG), ' +
+        'then re-upload it in the CMS.',
+    );
+  }
   const image = images[`/src/assets/images/${name}`];
   if (!image) {
     throw new Error(
