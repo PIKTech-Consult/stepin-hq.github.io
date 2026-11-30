@@ -124,10 +124,10 @@ Configured in [astro.config.mjs](astro.config.mjs):
 
 The main page plays an intro once per browser session: a perspective grid, then a VR-headset-shaped "portal" mask that expands to reveal the hero. Its moving parts:
 
-- The intro markup, styles and script are inline in `src/pages/index.astro` and `src/pages/bg/index.astro`.
+- The intro markup, styles and script live in [src/components/IntroAnimation.astro](src/components/IntroAnimation.astro), which both `src/pages/index.astro` and `src/pages/bg/index.astro` include.
 - `sessionStorage['stepin-intro-played']` records that it has played. Inline scripts check it **before paint** to avoid flashes.
 - `BaseLayout`'s `astro:before-swap` handler strips the intro overlay from the incoming document during View Transition navigations (for example a language switch).
-- The EN page uses an **SVG `mask=""` attribute** because CSS `mask:url(#id)` on HTML elements is unreliable on iOS Safari. See [Known issues](#known-issues-and-gotchas) for how the BG page differs.
+- It uses an **SVG `mask=""` attribute** because CSS `mask:url(#id)` on HTML elements is unreliable on iOS Safari.
 
 To replay the intro while developing, clear session storage (DevTools → Application → Session Storage) or open a new tab.
 
@@ -181,7 +181,7 @@ Anyone with **write access** to `PIKTech-Consult/stepin-hq.github.io` on GitHub.
 | **Gallery**   | English (EN) | `src/i18n/en.gallery.json` |
 |               | Bulgarian (BG) | `src/i18n/bg.gallery.json` |
 
-**Main Page** sections: Hero, Features, Workflow (audiences), What is STEPIN?, Gallery Header, Footer, How it Works, Contact CTA.
+**Main Page** sections: Hero, Header (navigation labels), Features, Workflow (audiences), What is STEPIN?, Gallery Header, Footer, How it Works, Contact CTA.
 **Gallery** sections: Browser tab title, Hero, Services, Brands, Reserve Session CTA, Contact modal.
 
 Live preview is turned off (`editor: { preview: false }`). Check changes on the live site after the deploy finishes.
@@ -236,7 +236,6 @@ Open `https://piktech-consult.github.io/stepin-hq.github.io/admin/` and click **
 
 These things live in code and need a developer:
 
-- **Header navigation labels** ("Application", "Features", ...). They are hard-coded in `Header.astro` with a `locale === 'bg'` ternary.
 - **Section icons** in Features, What is STEPIN? and How it Works. These are SVGs in `src/assets/`, matched to items **by position**. See [gotchas](#known-issues-and-gotchas).
 - Page `<title>` of the main page (set in `src/pages/index.astro` / `bg/index.astro`).
 - Colours, layout, fonts, and the intro animation.
@@ -355,7 +354,7 @@ const features = t.features.items.map((item, i) => ({ ...item, icon: icons[i] })
 2. Create `src/i18n/de.json` and `src/i18n/de.gallery.json` (copy the EN files and translate).
 3. `src/i18n/index.ts`: import them and extend the `locale === ...` selection.
 4. Create `src/pages/de/index.astro` and `src/pages/de/gallery.astro` (copy from `bg/`).
-5. `Header.astro` / `GalleryHeader.astro`: add the language switcher entry, and translations for the hard-coded nav labels.
+5. `Header.astro` / `GalleryHeader.astro`: add the language switcher entry (flag, label, link).
 6. `src/pages/admin/index.astro`: add `de` file entries to both collections.
 
 ### Add a new page section
@@ -379,7 +378,6 @@ Moving to Astro 5 is a major upgrade. Read the Astro migration guide first; `Vie
 
 ## Known issues and gotchas
 
-- **EN and BG main pages carry separate intro implementations.** `src/pages/index.astro` uses the newer SVG-attribute mask plus a headset "rim" layer (the iOS Safari fix). `src/pages/bg/index.astro` still uses the older CSS `mask:url(#gi-mask)` on a `<div>`, which is unreliable on iOS. Port intro changes to both files. Moving the intro into a shared component would remove the duplication.
 - **Icons are matched by position.** Adding a 7th feature (or a 4th card/step) in the CMS gives it no icon (a broken `<img>`). Reordering items in the CMS does **not** move their icons.
 - **Languages are independent CMS entries.** Lists (features, audiences, brands, ...) must be kept in the same order and length by hand.
 - **CMS saves drop unknown keys.** See [Adding a new editable field](#adding-a-new-editable-field-developer-workflow).
