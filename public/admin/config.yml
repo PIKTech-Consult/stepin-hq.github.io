@@ -6,5 +6,5 @@ backend:
   auth_endpoint: /auth
 
 locale: en
-media_folder: public/images
+media_folder: src/assets/images
 public_folder: /images
