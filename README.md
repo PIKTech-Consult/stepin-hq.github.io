@@ -32,6 +32,7 @@ Live URL: `https://piktech-consult.github.io/stepin-hq.github.io/`
 | ------------------ | ----------------------------------------------------------------- |
 | Static site        | [Astro 4](https://docs.astro.build) (static output, no SSR)       |
 | Styling            | Tailwind CSS 3 (`@astrojs/tailwind`) + `src/styles/global.css`    |
+| Images             | `astro:assets` + sharp: CMS uploads are resized to WebP at build time |
 | i18n               | Astro built-in i18n routing + JSON translation files              |
 | Page transitions   | Astro View Transitions (`<ViewTransitions />`)                    |
 | Content editing    | [Decap CMS 3](https://decapcms.org) loaded from unpkg             |
@@ -73,12 +74,12 @@ astro.config.mjs               site URL, base path, i18n locales
 tailwind.config.mjs            brand colours, fonts, breakpoints
 public/
   admin/config.yml             Decap CMS backend config (GitHub repo + OAuth proxy)
-  favicon*, site.webmanifest
+  favicon*, android-chrome-*, site.webmanifest
 src/
   pages/
-    index.astro                EN main page (+ intro animation)
+    index.astro                EN main page (thin: lists the section components)
     gallery.astro              EN gallery
-    bg/index.astro             BG main page (+ its own copy of the intro animation)
+    bg/index.astro             BG main page
     bg/gallery.astro           BG gallery
     admin/index.astro          CMS admin page; holds the CMS field schema
   i18n/
@@ -86,6 +87,7 @@ src/
     en.gallery.json / bg.gallery.json   gallery content (CMS-editable)
     index.ts                   useTranslations(locale) helper
   components/                  one component per page section, plus modals
+    IntroAnimation.astro       main-page intro, shared by EN and BG
   layouts/BaseLayout.astro     <head>, fonts, themes, View Transition patches
   assets/                      SVG icons bundled by Astro (not CMS-managed)
   assets/images/               CMS-managed photos and logos (uploads land here)
@@ -120,6 +122,25 @@ Configured in [astro.config.mjs](astro.config.mjs):
 ### Themes
 
 `BaseLayout` takes a `theme` prop (`dark`, `light`, `gallery`, `gray`) that sets the body colours and `data-theme`. The main page uses `gray`, the gallery uses `gallery` (cream/light).
+
+### Images
+
+```text
+Editor uploads in the CMS
+      │  commit to main: src/assets/images/<file>.jpg   (the original, kept in Git)
+      │                  src/i18n/*.json → "/images/<file>.jpg"
+      ▼
+GitHub Actions build
+      │  cmsImage("/images/<file>.jpg") → src/assets/images/<file>.jpg
+      │  <Image> / getImage() → resized WebP copies with srcset
+      ▼
+GitHub Pages serves only the copies: /stepin-hq.github.io/_astro/<file>.<hash>.webp
+```
+
+- **Originals live in the repo**, in `src/assets/images/`. The site never serves them. Only images that the content references get WebP copies.
+- **`/images/<file>` is a name, not a URL.** CMS image fields store it (Decap's `public_folder`), and [src/lib/cmsImage.ts](src/lib/cmsImage.ts) maps it to the file. Nothing is served at that address.
+- **Sizes per component:** `Workflow` and the gallery services use `<Image>` with `widths`/`sizes`. Logos get 200/400 px versions. The gallery hero is desktop-only, so it is a `<picture>` whose WebP `<source>` only matches at `min-width: 1024px`, so phones don't download it. It is clipped to the headset shape with CSS `clip-path`.
+- **The build fails on a bad image**, with a message that names it: a referenced file missing from `src/assets/images/`, or a format the pipeline can't convert (anything other than JPG, PNG, WebP, AVIF or GIF, for example iPhone HEIC photos). The live site keeps the previous deploy until the content is fixed.
 
 ### Intro animation
 
@@ -187,6 +208,10 @@ Anyone with **write access** to `PIKTech-Consult/stepin-hq.github.io` on GitHub.
 
 Live preview is turned off (`editor: { preview: false }`). Check changes on the live site after the deploy finishes.
 
+**Image thumbnails in the editor.** Decap uses the stored value (`/images/<file>`) as the thumbnail URL, which does not exist on this site. A small script at the top of `src/pages/admin/index.astro` rewrites those thumbnails to the original file: the dev server's `src/assets/images/` when running on `localhost`, otherwise `raw.githubusercontent.com` on `main` (so a new upload shows as soon as it is saved, without waiting for a deploy). This needs the repository to stay **public**.
+
+Every image field shows a hint: JPG, PNG or WebP, any size.
+
 ### Using the CMS: examples
 
 Open `https://piktech-consult.github.io/stepin-hq.github.io/admin/` and click **Login with GitHub**.
@@ -210,7 +235,7 @@ Open `https://piktech-consult.github.io/stepin-hq.github.io/admin/` and click **
 #### Example 3: Replace a photo in "Built for your workflow"
 
 1. **Main Page → English (EN) → Workflow → Audiences → Interior Designers**.
-2. Click **Photo → Choose different image → Upload** and pick a JPG.
+2. Click **Photo → Choose different image → Upload** and pick a JPG, PNG or WebP. Full-size photos are fine; iPhone HEIC photos must be exported as JPG first.
 3. Update **Image alt text** so it describes the new photo.
 4. Publish. The file is committed to `src/assets/images/` and the field stores `/images/<file>.jpg`. The build turns it into resized WebP versions, so uploading a large original is fine.
 5. The image field is separate for each language, so set the same image in BG.
@@ -247,8 +272,17 @@ These things live in code and need a developer:
 By default the CMS always commits to GitHub, even from `localhost`. To try schema changes without touching `main`, use Decap's local backend:
 
 1. Temporarily add `local_backend: true` at the top level of `public/admin/config.yml` (do not commit it).
-2. In one terminal: `npx decap-server`. In another: `npm run dev`.
-3. Open `http://localhost:4321/stepin-hq.github.io/admin/`. Edits are now written straight to your working tree.
+2. In one terminal, at the repo root: `npx decap-server` (listens on port 8081). In another: `npm run dev`.
+3. Open `http://localhost:4321/stepin-hq.github.io/admin/` **on the same machine** (local mode only works on `localhost`) and click **Login**. No GitHub account is involved.
+4. **Publish** now writes straight to your working tree instead of committing: uploads land in `src/assets/images/`, text changes in `src/i18n/`. Decap may also reorder the keys in the JSON file it saves.
+
+To throw a test away afterwards:
+
+```bash
+git checkout -- public/admin/config.yml src/i18n/
+git clean -n src/assets/images/   # list untracked test uploads
+git clean -f src/assets/images/   # delete them
+```
 
 ### Adding a new editable field (developer workflow)
 
@@ -326,7 +360,9 @@ To roll back bad content, revert the commit (`git revert <sha>` and push). CMS e
 | CMS repo / branch | `public/admin/config.yml` (`backend.repo`, `backend.branch`) | |
 | CMS OAuth proxy | `public/admin/config.yml` (`backend.base_url`, `auth_endpoint`) | Cloudflare Worker, managed outside this repo |
 | CMS media folder | `public/admin/config.yml` **and** `src/pages/admin/index.astro` | Files in `src/assets/images`; fields store `/images/<file>`, resolved by `src/lib/cmsImage.ts` |
-| CMS fields | `src/pages/admin/index.astro` | `contentFields`, `galleryFields` |
+| CMS fields | `src/pages/admin/index.astro` | `contentFields`, `galleryFields`; image fields use the shared `IMAGE_HINT` |
+| CMS thumbnail source | `src/pages/admin/index.astro` (`fixImagePreviews`) | `REPO`, `BRANCH`, `MEDIA_FOLDER`; update if the repo is renamed or the CMS branch changes |
+| Image sizes | `Workflow.astro`, `GalleryPage.astro` | `widths` / `sizes` on `<Image>` and `getImage()` |
 | Decap version | `src/pages/admin/index.astro` | `decap-cms@^3.0.0` from unpkg (floating major) |
 | Form keys | `ContactCTA.astro`, `GalleryPage.astro` | `accessKey` prop |
 | Brand colours / fonts / breakpoints | `tailwind.config.mjs` | Custom `xs: 390px`, `xl: 1440px`, `2xl: 1920px` |
@@ -348,6 +384,19 @@ const features = t.features.items.map((item, i) => ({ ...item, icon: icons[i] })
 1. Add the SVG to `src/assets/`.
 2. Import it in the component and append it to `icons` at the position matching the new item.
 3. Add the item (via the CMS or JSON) in **both** languages, in the same order.
+
+### Add a new CMS-editable image
+
+1. **Schema:** add `{ label: '...', name: 'my_image', widget: 'image', hint: IMAGE_HINT }` to the right object in `contentFields` or `galleryFields`.
+2. **Content:** add `"my_image": "/images/<file>"` to both language files, and put the file in `src/assets/images/`.
+3. **Render:** never use the value as a URL. Resolve it and let Astro size it:
+   ```astro
+   ---
+   import { Image } from 'astro:assets';
+   import { cmsImage } from '../lib/cmsImage';
+   ---
+   <Image src={cmsImage(t.my_section.my_image)} alt="..." widths={[480, 800, 1200]} sizes="(min-width: 1024px) 33vw, 100vw" format="webp" />
+   ```
 
 ### Add a new language (e.g. German)
 
@@ -382,7 +431,9 @@ Moving to Astro 5 is a major upgrade. Read the Astro migration guide first; `Vie
 - **Icons are matched by position.** Adding a 7th feature (or a 4th card/step) in the CMS gives it no icon (a broken `<img>`). Reordering items in the CMS does **not** move their icons.
 - **Languages are independent CMS entries.** Lists (features, audiences, brands, ...) must be kept in the same order and length by hand.
 - **CMS saves drop unknown keys.** See [Adding a new editable field](#adding-a-new-editable-field-developer-workflow).
-- **Render CMS images through `cmsImage()`.** CMS image values look like `/images/foo.jpg`, but no file is served at that URL. Pass the value to `cmsImage()` from `src/lib/cmsImage.ts` and render it with `<Image>` (or `getImage()` where a plain URL is needed). The build fails with a clear error if the file is missing from `src/assets/images/`.
-- **`site.webmanifest` is incomplete.** It references `/android-chrome-*.png`, but those files live in `src/assets/`, not `public/`, and the paths ignore the base path. `name`/`short_name` are also empty.
+- **Render CMS images through `cmsImage()`.** CMS image values look like `/images/foo.jpg`, but no file is served at that URL. See [Images](#images) and [Add a new CMS-editable image](#add-a-new-cms-editable-image).
+- **A bad upload stops the deploy.** Deleting an image that a page still uses, or uploading an unsupported format such as HEIC, fails the build. The live site stays on the previous version; fix the content (or revert the commit) to deploy again.
+- **Uploads stay in Git history forever.** Replaced or deleted images still count towards the repository size. Fine for hundreds of photos; consider an external media library (Decap supports Cloudinary) if it ever grows to thousands.
+- **CMS thumbnails depend on a public repo.** If the repository is made private, thumbnails in the editor break (uploads and the site keep working).
 - **Decap is loaded from a floating CDN version** (`decap-cms@^3.0.0`). A new 3.x release could change admin behaviour without any commit here. Pin an exact version if that becomes a problem.
 - **The OAuth proxy is a single point of failure for editing.** If the Cloudflare Worker or its GitHub OAuth App secret breaks, CMS login fails, but the public site is unaffected. Developers can always edit the JSON files directly.
