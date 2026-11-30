@@ -136,8 +136,10 @@
     const introLayer = document.getElementById('gi-intro-layer') as SVGSVGElement | null;
     const content    = document.querySelector<HTMLElement>('.hero-content');
 
-    // Skip on language switches and back-navigation — intro already played
-    if (sessionStorage.getItem('stepin-intro-played')) {
+    // Skip on language switches and back-navigation (intro already played), and on
+    // old browsers without the Web Animations API (iOS < 13.4), which would otherwise
+    // be left behind the black overlay.
+    if (sessionStorage.getItem('stepin-intro-played') || typeof Element.prototype.animate !== 'function') {
       removeIntro();
       if (content) content.style.opacity = '1';
       return;
@@ -208,20 +210,20 @@
     });
 
     // Overlay fades out once the portal has filled the screen, then everything is cleaned up.
-    introLayer.animate(fadeOut, {
+    // `onfinish` rather than `.finished`: the promise is missing in Chrome < 84.
+    const overlayFade = introLayer.animate(fadeOut, {
       delay: HEADSET_START_DELAY + T_EXPAND,
       duration: T_FADEOUT - T_EXPAND,
       fill: 'forwards',
-    }).finished.then(() => {
+    });
+    overlayFade.onfinish = () => {
       if (content) {
         content.style.opacity = '1';
-        content.getAnimations().forEach((a) => a.cancel());
+        content.getAnimations?.().forEach((a) => a.cancel());
       }
       sessionStorage.setItem('stepin-intro-played', '1');
       removeIntro();
-    }).catch(() => {
-      // Animation cancelled (e.g. the page was navigated away from) — nothing to clean up.
-    });
+    };
   }
 
   document.addEventListener('astro:page-load', runIntro);
