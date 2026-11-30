@@ -73,7 +73,6 @@ astro.config.mjs               site URL, base path, i18n locales
 tailwind.config.mjs            brand colours, fonts, breakpoints
 public/
   admin/config.yml             Decap CMS backend config (GitHub repo + OAuth proxy)
-  images/                      CMS-managed images (uploads land here)
   favicon*, site.webmanifest
 src/
   pages/
@@ -89,6 +88,8 @@ src/
   components/                  one component per page section, plus modals
   layouts/BaseLayout.astro     <head>, fonts, themes, View Transition patches
   assets/                      SVG icons bundled by Astro (not CMS-managed)
+  assets/images/               CMS-managed photos and logos (uploads land here)
+  lib/cmsImage.ts              maps CMS image paths to files in assets/images/
   styles/global.css
 ```
 
@@ -112,7 +113,7 @@ src/i18n/*.json  ──►  useTranslations(locale)  ──►  section componen
 
 Configured in [astro.config.mjs](astro.config.mjs):
 
-- `base: '/stepin-hq.github.io'`: every internal URL must include the base path. Components do this with `import.meta.env.BASE_URL` (for images) or `getRelativeLocaleUrl()` from `astro:i18n` (for links).
+- `base: '/stepin-hq.github.io'`: every internal URL must include the base path. Components do this with `getRelativeLocaleUrl()` from `astro:i18n` for links. Images handled by Astro (`<Image>`, `getImage()`) get the base path automatically.
 - `prefixDefaultLocale: false`: English lives at `/`, Bulgarian at `/bg/`.
 - Each locale has its own page file in `src/pages/` and `src/pages/bg/`.
 
@@ -135,7 +136,7 @@ To replay the intro while developing, clear session storage (DevTools → Applic
 
 ## Content manager (CMS)
 
-The repo ships with **Decap CMS**, a Git-based content manager. It edits the JSON files in `src/i18n/` and uploads images to `public/images/`. Every save is a **Git commit to `main`**, and that commit triggers a redeploy.
+The repo ships with **Decap CMS**, a Git-based content manager. It edits the JSON files in `src/i18n/` and uploads images to `src/assets/images/`. Every save is a **Git commit to `main`**, and that commit triggers a redeploy.
 
 > It is a content management system, not a customer-relationship tool. Leads from the contact forms do not go to the CMS. They are emailed through Web3Forms ([see below](#contact-forms-and-lead-capture)).
 
@@ -211,7 +212,7 @@ Open `https://piktech-consult.github.io/stepin-hq.github.io/admin/` and click **
 1. **Main Page → English (EN) → Workflow → Audiences → Interior Designers**.
 2. Click **Photo → Choose different image → Upload** and pick a JPG.
 3. Update **Image alt text** so it describes the new photo.
-4. Publish. The file is committed to `public/images/` and the field stores `/images/<file>.jpg`.
+4. Publish. The file is committed to `src/assets/images/` and the field stores `/images/<file>.jpg`. The build turns it into resized WebP versions, so uploading a large original is fine.
 5. The image field is separate for each language, so set the same image in BG.
 
 #### Example 4: Add a partner brand to the Gallery
@@ -324,7 +325,7 @@ To roll back bad content, revert the commit (`git revert <sha>` and push). CMS e
 | Locales | `astro.config.mjs` (`i18n.locales`) | `['en', 'bg']`, default `en` |
 | CMS repo / branch | `public/admin/config.yml` (`backend.repo`, `backend.branch`) | |
 | CMS OAuth proxy | `public/admin/config.yml` (`backend.base_url`, `auth_endpoint`) | Cloudflare Worker, managed outside this repo |
-| CMS media folder | `public/admin/config.yml` **and** `src/pages/admin/index.astro` | `public/images` → served as `/images` |
+| CMS media folder | `public/admin/config.yml` **and** `src/pages/admin/index.astro` | Files in `src/assets/images`; fields store `/images/<file>`, resolved by `src/lib/cmsImage.ts` |
 | CMS fields | `src/pages/admin/index.astro` | `contentFields`, `galleryFields` |
 | Decap version | `src/pages/admin/index.astro` | `decap-cms@^3.0.0` from unpkg (floating major) |
 | Form keys | `ContactCTA.astro`, `GalleryPage.astro` | `accessKey` prop |
@@ -381,8 +382,7 @@ Moving to Astro 5 is a major upgrade. Read the Astro migration guide first; `Vie
 - **Icons are matched by position.** Adding a 7th feature (or a 4th card/step) in the CMS gives it no icon (a broken `<img>`). Reordering items in the CMS does **not** move their icons.
 - **Languages are independent CMS entries.** Lists (features, audiences, brands, ...) must be kept in the same order and length by hand.
 - **CMS saves drop unknown keys.** See [Adding a new editable field](#adding-a-new-editable-field-developer-workflow).
-- **Images must go through the base path.** CMS image values look like `/images/foo.jpg`. Components prefix them with `import.meta.env.BASE_URL`. Do the same in new components, or images will 404 on GitHub Pages.
-- **Duplicate images.** Several JPGs exist in both `public/images/` (used) and `src/assets/` (apparently unused). Edit the `public/images/` copies.
+- **Render CMS images through `cmsImage()`.** CMS image values look like `/images/foo.jpg`, but no file is served at that URL. Pass the value to `cmsImage()` from `src/lib/cmsImage.ts` and render it with `<Image>` (or `getImage()` where a plain URL is needed). The build fails with a clear error if the file is missing from `src/assets/images/`.
 - **`site.webmanifest` is incomplete.** It references `/android-chrome-*.png`, but those files live in `src/assets/`, not `public/`, and the paths ignore the base path. `name`/`short_name` are also empty.
 - **Decap is loaded from a floating CDN version** (`decap-cms@^3.0.0`). A new 3.x release could change admin behaviour without any commit here. Pin an exact version if that becomes a problem.
 - **The OAuth proxy is a single point of failure for editing.** If the Cloudflare Worker or its GitHub OAuth App secret breaks, CMS login fails, but the public site is unaffected. Developers can always edit the JSON files directly.

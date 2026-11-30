@@ -2,12 +2,17 @@
 import GalleryHeader from './GalleryHeader.astro';
 import Footer from './Footer.astro';
 import ContactModal from './ContactModal.astro';
+import { Image, getImage } from 'astro:assets';
 import { useTranslations } from '../i18n';
+import { cmsImage } from '../lib/cmsImage';
 
 const locale = Astro.currentLocale ?? 'en';
 const t = useTranslations(locale);
 const modalId = locale === 'bg' ? 'gallery-contact-modal-bg' : 'gallery-contact-modal';
 const displayFont = locale === 'bg' ? "'Cormorant Garamond', serif" : "'Antic Didone', serif";
+
+// The hero photo is drawn inside an SVG <image>, which has no srcset; one large WebP covers retina desktops.
+const heroImage = await getImage({ src: cmsImage(t.gallery.hero.hero_image), width: 1920, format: 'webp' });
 
 const brandCount = t.gallery.brands.items.length;
 const brandsGrid = brandCount <= 1 ? 'grid-cols-1' : 'grid-cols-1 lg:grid-cols-2';
@@ -59,7 +64,7 @@ const brandsGrid = brandCount <= 1 ? 'grid-cols-1' : 'grid-cols-1 lg:grid-cols-2
             </clipPath>
           </defs>
           <image
-            href={import.meta.env.BASE_URL.replace(/\/$/, '') + t.gallery.hero.hero_image}
+            href={heroImage.src}
             x="0" y="0"
             width="1280" height="702"
             preserveAspectRatio="xMidYMid slice"
@@ -91,7 +96,7 @@ const brandsGrid = brandCount <= 1 ? 'grid-cols-1' : 'grid-cols-1 lg:grid-cols-2
       {t.gallery.services.items.map((s) => (
         <div class="bg-[#faf9ee] overflow-hidden">
           <div class="h-[220px] xl:h-[280px] overflow-hidden">
-            <img src={import.meta.env.BASE_URL.replace(/\/$/, '') + s.image} alt={s.title} class="w-full h-full object-cover" />
+            <Image src={cmsImage(s.image)} alt={s.title} widths={[480, 800, 1200, 1672]} sizes="(min-width: 1024px) 33vw, 100vw" format="webp" class="w-full h-full object-cover" />
           </div>
           <div class="p-6">
             <h3 class="font-onest font-bold text-[#2e251f] text-[18px] leading-7 mb-3">{s.title}</h3>
@@ -119,7 +124,7 @@ const brandsGrid = brandCount <= 1 ? 'grid-cols-1' : 'grid-cols-1 lg:grid-cols-2
       {t.gallery.brands.items.map((b) => (
         <div class="flex flex-col sm:flex-row sm:items-center">
           <div class="bg-white border border-[#d8d1ca] flex items-center justify-center p-6 min-h-[154px] sm:w-[280px] sm:h-[154px] shrink-0">
-            {b.logo && <img src={import.meta.env.BASE_URL.replace(/\/$/, '') + b.logo} alt={b.name} class="max-h-[100px] max-w-[200px] object-contain" />}
+            {b.logo && <Image src={cmsImage(b.logo)} alt={b.name} widths={[200, 400]} sizes="200px" format="webp" class="max-h-[100px] max-w-[200px] object-contain" />}
           </div>
           <div class="flex flex-col gap-4 p-8 text-center sm:text-left">
             <h3 class="font-onest font-bold text-[#2e251f] text-[20px] leading-7">{b.name}</h3>

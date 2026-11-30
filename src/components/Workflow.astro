@@ -1,5 +1,7 @@
 ---
+import { Image } from 'astro:assets';
 import { useTranslations } from '../i18n';
+import { cmsImage } from '../lib/cmsImage';
 
 const locale = Astro.currentLocale ?? 'en';
 const t = useTranslations(locale);
@@ -25,9 +27,12 @@ const audiences = t.workflow.audiences.map((a, i) => ({ ...a, id: ids[i] }));
       {audiences.map(audience => (
         <div class="flex flex-col gap-6">
           <div class="w-full aspect-[4/3] overflow-hidden rounded-[4px]">
-            <img
-              src={import.meta.env.BASE_URL.replace(/\/$/, '') + audience.image}
+            <Image
+              src={cmsImage(audience.image)}
               alt={audience.image_alt}
+              widths={[480, 800, 1200, 1672]}
+              sizes="(min-width: 768px) 33vw, 100vw"
+              format="webp"
               class="w-full h-full object-cover"
               loading="lazy"
             />
@@ -45,9 +50,12 @@ const audiences = t.workflow.audiences.map((a, i) => ({ ...a, id: ids[i] }));
       {audiences.map(audience => (
         <div class="flex flex-col gap-5">
           <div class="w-full aspect-[4/3] overflow-hidden rounded-[4px]">
-            <img
-              src={import.meta.env.BASE_URL.replace(/\/$/, '') + audience.image}
+            <Image
+              src={cmsImage(audience.image)}
               alt={audience.image_alt}
+              widths={[480, 800, 1200, 1672]}
+              sizes="100vw"
+              format="webp"
               class="w-full h-full object-cover"
               loading="lazy"
             />
