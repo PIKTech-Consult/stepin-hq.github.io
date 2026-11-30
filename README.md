@@ -32,7 +32,7 @@ Live URL: `https://piktech-consult.github.io/stepin-hq.github.io/`
 | ------------------ | ----------------------------------------------------------------- |
 | Static site        | [Astro 4](https://docs.astro.build) (static output, no SSR)       |
 | Styling            | Tailwind CSS 3 (`@astrojs/tailwind`) + `src/styles/global.css`    |
-| Images             | `astro:assets` + sharp: CMS uploads are resized to WebP at build time |
+| Images             | `astro:assets` + sharp (CMS uploads resized to WebP at build)     |
 | i18n               | Astro built-in i18n routing + JSON translation files              |
 | Page transitions   | Astro View Transitions (`<ViewTransitions />`)                    |
 | Content editing    | [Decap CMS 3](https://decapcms.org) loaded from unpkg             |
@@ -149,7 +149,8 @@ The main page plays an intro once per browser session: a perspective grid, then 
 - The intro markup, styles and script live in [src/components/IntroAnimation.astro](src/components/IntroAnimation.astro), which both `src/pages/index.astro` and `src/pages/bg/index.astro` include.
 - `sessionStorage['stepin-intro-played']` records that it has played. Inline scripts check it **before paint** to avoid flashes.
 - `BaseLayout`'s `astro:before-swap` handler strips the intro overlay from the incoming document during View Transition navigations (for example a language switch).
-- It uses an **SVG `mask=""` attribute** because CSS `mask:url(#id)` on HTML elements is unreliable on iOS Safari.
+- **How the portal is drawn:** the black overlay is one SVG path, a screen-sized rectangle plus the headset outline with an even-odd fill, which leaves a headset-shaped hole. The script sizes it once, then animates only CSS `transform: scale()` and `opacity` through the Web Animations API, so browsers run it on the GPU. Avoid SVG masks or per-frame JavaScript here: they re-rasterise the whole screen every frame and stutter on iPhones.
+- Browsers without the Web Animations API (iOS < 13.4) skip the intro and show the page directly.
 
 To replay the intro while developing, clear session storage (DevTools → Application → Session Storage) or open a new tab.
 
@@ -390,6 +391,7 @@ const features = t.features.items.map((item, i) => ({ ...item, icon: icons[i] })
 1. **Schema:** add `{ label: '...', name: 'my_image', widget: 'image', hint: IMAGE_HINT }` to the right object in `contentFields` or `galleryFields`.
 2. **Content:** add `"my_image": "/images/<file>"` to both language files, and put the file in `src/assets/images/`.
 3. **Render:** never use the value as a URL. Resolve it and let Astro size it:
+
    ```astro
    ---
    import { Image } from 'astro:assets';
