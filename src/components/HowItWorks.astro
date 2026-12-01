@@ -15,18 +15,19 @@ const steps = t.how_it_works.steps.map((step, i) => ({ ...step, icon: icons[i] }
   <div class="site-container">
     <!-- Header -->
     <div class="mb-16 lg:mb-24 text-center">
-      <h2 class="font-onest font-bold text-[#EEF3FF] text-3xl lg:text-[36px] xl:text-[44px] 2xl:text-[52px] mb-4 tracking-[-1.2px]">{t.how_it_works.title}</h2>
-      <p class="font-onest font-light text-[#CDD4E4] text-base lg:text-lg xl:text-xl max-w-lg xl:max-w-xl mx-auto">
+      <h2 data-reveal class="font-onest font-bold text-[#EEF3FF] text-3xl lg:text-[36px] xl:text-[44px] 2xl:text-[52px] mb-4 tracking-[-1.2px]">{t.how_it_works.title}</h2>
+      <p data-reveal class="font-onest font-light text-[#CDD4E4] text-base lg:text-lg xl:text-xl max-w-lg xl:max-w-xl mx-auto">
         {t.how_it_works.subtitle}
       </p>
     </div>
 
     <!-- Steps -->
-    <div class="grid grid-cols-1 md:grid-cols-3 gap-12">
-      {steps.map(step => (
-        <div class="flex flex-col items-center gap-6 text-center">
+    <div class="relative grid grid-cols-1 md:grid-cols-3 gap-12">
+      {steps.map((step, i) => (
+        <>
+        <div data-reveal class="flex flex-col items-center gap-6 text-center">
           <!-- Icon image -->
-          <img src={step.icon} alt={step.icon_alt} class="w-24 h-24 shrink-0" loading="lazy" />
+          <img data-reveal="pop" src={step.icon} alt={step.icon_alt} class="w-24 h-24 shrink-0" loading="lazy" />
           <div>
             <h3 class="font-onest font-bold text-[#E0E2EB] text-2xl mb-4">
               {step.number} {step.title}
@@ -34,6 +35,17 @@ const steps = t.how_it_works.steps.map((step, i) => ({ ...step, icon: icons[i] }
             <p class="font-manrope font-light text-[#C5C6CE] text-base leading-relaxed">{step.body}</p>
           </div>
         </div>
+        {/* Desktop: a brand-blue connector draws from this step's icon to the next one.
+            Column centres sit at 1/6, 1/2 and 5/6 of the row (minus/plus half the 48px gap). */}
+        {i < steps.length - 1 && (
+          <span
+            data-reveal="draw"
+            aria-hidden="true"
+            class="hidden md:block absolute top-12 h-[2px] w-[calc(33.333%-112px)] bg-gradient-to-r from-[#A2BCFF]/0 via-[#A2BCFF] to-[#A2BCFF]/0"
+            style={i === 0 ? 'left:calc(16.667% + 48px)' : 'left:calc(50% + 64px)'}
+          ></span>
+        )}
+        </>
       ))}
     </div>
   </div>
