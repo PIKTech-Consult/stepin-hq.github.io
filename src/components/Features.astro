@@ -28,7 +28,7 @@ const features = t.features.items.map((item, i) => ({ ...item, icon: icons[i] })
     <!-- Grid — no border-radius on cards, horizontal icon+text layout -->
     <div class="grid grid-cols-1 md:grid-cols-2 gap-[16px]">
       {features.map(feature => (
-        <div data-reveal class="bg-[#313336] flex gap-4 items-start p-6">
+        <div data-reveal class="glow-card bg-[#313336] flex gap-4 items-start p-6">
           <div class="w-11 h-11 shrink-0 overflow-hidden flex items-center justify-center">
             <img data-reveal="pop" src={feature.icon} alt="" class="w-full h-full object-contain" />
           </div>

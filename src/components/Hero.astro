@@ -1,6 +1,7 @@
 ---
 import VideoModal from './VideoModal.astro';
 import { useTranslations } from '../i18n';
+import { HEADSET_PATH, HEADSET_W, HEADSET_H, HEADSET_GLOW } from '../lib/headset';
 const locale = Astro.currentLocale ?? 'en';
 const t = useTranslations(locale);
 
@@ -22,6 +23,8 @@ const showVideo = t.hero.video_enabled && videoId;
 
   <!-- Content — hidden until grid animation completes -->
   <div class="site-container relative z-10 py-24 lg:py-32 xl:py-40 2xl:py-48 hero-content">
+   <div class="lg:grid lg:grid-cols-[minmax(0,1.1fr)_minmax(0,0.9fr)] lg:items-center lg:gap-12 xl:gap-16">
+   <div>
     <!-- Badge -->
     <div class="section-badge mb-6 mx-auto md:mx-0 w-fit">
       <span class="w-3 h-3 rounded-full bg-[#A2BCFF] shrink-0"></span>
@@ -33,10 +36,10 @@ const showVideo = t.hero.video_enabled && videoId;
       class="font-onest font-bold text-[#EDEDED] leading-[1.05] mb-6
         text-[44px] text-center tracking-[-0.56px]
         md:text-[48px] md:text-left md:tracking-normal
-        lg:text-[64px]
-        xl:text-[80px] xl:tracking-[-2px]
-        2xl:text-[96px] 2xl:tracking-[-3px]
-        max-w-[820px] xl:max-w-[1020px] 2xl:max-w-[1200px] mx-auto md:mx-0"
+        lg:text-[52px]
+        xl:text-[64px] xl:tracking-[-1.5px]
+        2xl:text-[80px] 2xl:tracking-[-2.5px]
+        max-w-[820px] lg:max-w-none mx-auto md:mx-0 [text-wrap:balance]"
       style="text-shadow: 0px 1px 4px #2c4481;"
     >
       {t.hero.title_start} <span class="text-[#A2BCFF]">{t.hero.title_highlight}</span><br class="hidden md:block" /> {t.hero.title_end}
@@ -58,12 +61,100 @@ const showVideo = t.hero.video_enabled && videoId;
         <button data-open-video="hero-video-modal" class="btn-secondary flex-1 sm:flex-none text-center cursor-pointer border-0">{t.hero.cta_video}</button>
       )}
     </div>
+   </div>
+
+   <!-- Desktop: the glowing headset from the intro, with a blue grid floor moving through
+        the lens (the main page's own VR look; no photo, so nothing extra to download). -->
+   <div class="hero-visual hidden lg:block relative" aria-hidden="true">
+     <svg class="hero-visual__glow" viewBox={`0 0 ${HEADSET_W} ${HEADSET_H}`} preserveAspectRatio="xMidYMid meet">
+       {HEADSET_GLOW.map((g) => (
+         <path d={HEADSET_PATH} fill="none" stroke="#A2BCFF" stroke-width={g.width} stroke-opacity={g.opacity} stroke-linejoin="round" />
+       ))}
+     </svg>
+     <svg width="0" height="0" style="position:absolute">
+       <defs>
+         <clipPath id="headset-clip-hero" clipPathUnits="objectBoundingBox">
+           <path transform={`scale(${1 / HEADSET_W} ${1 / HEADSET_H})`} d={HEADSET_PATH} />
+         </clipPath>
+       </defs>
+     </svg>
+     <div class="hero-lens" style="clip-path:url(#headset-clip-hero);-webkit-clip-path:url(#headset-clip-hero)">
+       <div class="hero-lens__stage"><div class="hero-lens__plane"></div></div>
+       <div class="hero-lens__shade"></div>
+     </div>
+     <svg class="hero-visual__rim" viewBox={`0 0 ${HEADSET_W} ${HEADSET_H}`} preserveAspectRatio="xMidYMid meet">
+       <path d={HEADSET_PATH} fill="none" stroke="#DCE6FF" stroke-opacity="0.85" stroke-width="1.5" vector-effect="non-scaling-stroke" />
+     </svg>
+   </div>
+   </div>
   </div>
 </section>
 
 {showVideo && <VideoModal id="hero-video-modal" videoId={videoId} />}
 
 <style>
+  /* ── Hero visual (desktop) ──────────────────────────────────────────────── */
+  .hero-visual__glow,
+  .hero-visual__rim {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    overflow: visible;
+    pointer-events: none;
+  }
+  /* Lens: a perspective grid floor that glides towards the viewer */
+  .hero-lens {
+    position: relative;
+    aspect-ratio: 1280 / 702;
+    overflow: hidden;
+    background: radial-gradient(80% 70% at 50% 38%, #1b2233 0%, #121318 70%);
+  }
+  .hero-lens__stage {
+    position: absolute;
+    inset: 0;
+    perspective: 380px;
+    perspective-origin: 50% 30%;
+  }
+  .hero-lens__plane {
+    position: absolute;
+    left: -60%;
+    right: -60%;
+    top: 38%;
+    height: 260%;
+    transform-origin: top center;
+    transform: rotateX(74deg) translateY(0);
+    background-image:
+      linear-gradient(rgba(162, 188, 255, 0.55) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(162, 188, 255, 0.55) 1px, transparent 1px);
+    background-size: 56px 56px;
+  }
+  /* Horizon glow + fade the far grid into the dark, darken the lens edges */
+  .hero-lens__shade {
+    position: absolute;
+    inset: 0;
+    background:
+      linear-gradient(to bottom, #121318 0%, #121318 32%, rgba(162, 188, 255, 0.28) 38.5%, rgba(18, 19, 24, 0.55) 46%, transparent 70%),
+      radial-gradient(120% 90% at 50% 60%, transparent 55%, rgba(8, 8, 10, 0.7) 100%);
+  }
+  /* Slow "breathing" of the halo and the grid gliding forward; transform/opacity only (GPU) */
+  @media (prefers-reduced-motion: no-preference) {
+    .hero-visual__glow {
+      animation: heroGlow 6s ease-in-out infinite;
+    }
+    .hero-lens__plane {
+      animation: heroGrid 2.4s linear infinite;
+    }
+  }
+  @keyframes heroGrid {
+    from { transform: rotateX(74deg) translateY(0); }
+    to   { transform: rotateX(74deg) translateY(56px); }
+  }
+  @keyframes heroGlow {
+    0%, 100% { opacity: 0.75; }
+    50% { opacity: 1; }
+  }
+
   /* ── Grid host ──────────────────────────────────────────────────────────── */
   .grid-host {
     position: absolute;

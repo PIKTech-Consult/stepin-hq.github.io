@@ -1,0 +1,66 @@
+---
+// Phones/tablets: a "Request a Demo" button pinned to the bottom of the screen
+// once the visitor has scrolled past the hero. It hides again over the contact
+// section and the footer (which have their own button) and is never shown on desktop.
+import { useTranslations } from '../i18n';
+const t = useTranslations(Astro.currentLocale ?? 'en');
+---
+
+<div class="mobile-cta" data-mobile-cta>
+  <button type="button" data-open-modal="main-contact-modal" class="btn-primary mobile-cta__btn">
+    {t.hero.cta_demo}
+  </button>
+</div>
+
+<style is:global>
+  .mobile-cta {
+    position: fixed;
+    left: 16px;
+    right: 16px;
+    bottom: max(16px, env(safe-area-inset-bottom));
+    z-index: 60;
+    display: flex;
+    justify-content: center;
+    pointer-events: none;
+    opacity: 0;
+    transform: translate3d(0, 140%, 0);
+    transition: opacity 0.3s ease, transform 0.45s cubic-bezier(0.22, 1, 0.36, 1);
+  }
+  @media (min-width: 1024px) {
+    .mobile-cta { display: none; }
+  }
+  .mobile-cta.is-visible {
+    opacity: 1;
+    transform: none;
+    pointer-events: auto;
+  }
+  .mobile-cta__btn {
+    width: 100%;
+    max-width: 420px;
+    padding-top: 0.9rem;
+    padding-bottom: 0.9rem;
+    font-size: 0.95rem;
+    box-shadow: 0 10px 30px rgba(0, 0, 0, 0.45), 0 0 0 1px rgba(162, 188, 255, 0.25), 0 0 24px rgba(162, 188, 255, 0.18);
+  }
+</style>
+
+<script>
+  function initMobileCta() {
+    const bar = document.querySelector<HTMLElement>('[data-mobile-cta]');
+    const hero = document.querySelector<HTMLElement>('.hero-content')?.closest('section');
+    if (!bar || !hero || !('IntersectionObserver' in window)) return;
+
+    // Hide while the hero, the contact section or the footer is on screen
+    const watched = [hero, document.getElementById('contact'), document.querySelector('footer')].filter(
+      (el): el is HTMLElement => !!el,
+    );
+    const onScreen = new Set<Element>();
+    const io = new IntersectionObserver((entries) => {
+      for (const e of entries) e.isIntersecting ? onScreen.add(e.target) : onScreen.delete(e.target);
+      bar.classList.toggle('is-visible', onScreen.size === 0);
+    });
+    watched.forEach((el) => io.observe(el));
+    document.addEventListener('astro:before-swap', () => io.disconnect(), { once: true });
+  }
+  document.addEventListener('astro:page-load', initMobileCta);
+</script>

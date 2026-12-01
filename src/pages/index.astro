@@ -5,10 +5,12 @@ import Header from '../components/Header.astro';
 import Hero from '../components/Hero.astro';
 import WhatIsStepin from '../components/WhatIsStepin.astro';
 import Workflow from '../components/Workflow.astro';
+import StatementBand from '../components/StatementBand.astro';
 import Features from '../components/Features.astro';
 import HowItWorks from '../components/HowItWorks.astro';
 import ContactCTA from '../components/ContactCTA.astro';
 import Footer from '../components/Footer.astro';
+import MobileCTA from '../components/MobileCTA.astro';
 ---
 
 <BaseLayout title="STEPIN — Immersive VR Walkthroughs for Real Estate & Design" theme="gray" noIntro={true}>
@@ -18,9 +20,11 @@ import Footer from '../components/Footer.astro';
     <Hero />
     <WhatIsStepin />
     <Workflow />
+    <StatementBand />
     <Features />
     <HowItWorks />
     <ContactCTA />
   </main>
   <Footer theme="dark" />
+  <MobileCTA />
 </BaseLayout>

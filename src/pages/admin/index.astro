@@ -72,6 +72,14 @@ export const prerender = true;
           ]
         },
         {
+          label: 'Statement band (full-width blueprint band between Industries and Features)', name: 'statement', widget: 'object',
+          fields: [
+            { label: 'Badge text', name: 'badge', widget: 'string' },
+            { label: 'Statement', name: 'title', widget: 'string' },
+            { label: 'Supporting line', name: 'body', widget: 'text' },
+          ]
+        },
+        {
           label: 'Features', name: 'features', widget: 'object',
           fields: [
             { label: 'Badge text', name: 'badge', widget: 'string' },
@@ -181,6 +189,8 @@ export const prerender = true;
             { label: 'Message field placeholder', name: 'message_placeholder', widget: 'string' },
             { label: 'Submit button label', name: 'submit_label', widget: 'string' },
             { label: 'Success message', name: 'success_message', widget: 'string' },
+            { label: 'Project type question', name: 'project_label', widget: 'string' },
+            { label: 'Project type options', name: 'project_options', widget: 'list', hint: 'One choice per item, shown as a dropdown in the form.' },
           ]
         },
       ];

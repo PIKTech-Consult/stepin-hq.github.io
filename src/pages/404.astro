@@ -1,0 +1,58 @@
+---
+// Branded "page not found". GitHub Pages serves dist/404.html for any missing URL
+// (also after a move to a custom domain). Bilingual, since we can't know the visitor's language.
+import { getRelativeLocaleUrl } from 'astro:i18n';
+import BaseLayout from '../layouts/BaseLayout.astro';
+import { HEADSET_PATH, HEADSET_W, HEADSET_H, HEADSET_GLOW } from '../lib/headset';
+import logoSrc from '../assets/logo-main.svg?url';
+
+const homeEn = getRelativeLocaleUrl('en', '/');
+const homeBg = getRelativeLocaleUrl('bg', '/');
+---
+
+<BaseLayout title="Page not found — STEPIN" description="This page does not exist." theme="gray" noIntro={true} noindex={true}>
+  <main class="min-h-[100svh] flex flex-col items-center justify-center px-4 py-16 text-center">
+    <a href={homeEn} class="mb-12" aria-label="STEPIN home">
+      <img src={logoSrc} alt="STEPIN" width="132" height="47" />
+    </a>
+
+    <div class="relative w-[min(78vw,460px)] mb-12" aria-hidden="true">
+      <svg class="nf-glow absolute inset-0 w-full h-full overflow-visible" viewBox={`0 0 ${HEADSET_W} ${HEADSET_H}`}>
+        {HEADSET_GLOW.map((g) => (
+          <path d={HEADSET_PATH} fill="none" stroke="#A2BCFF" stroke-width={g.width} stroke-opacity={g.opacity} stroke-linejoin="round" />
+        ))}
+      </svg>
+      <svg class="relative block w-full h-auto" viewBox={`0 0 ${HEADSET_W} ${HEADSET_H}`}>
+        <path d={HEADSET_PATH} fill="#1b1c1f" />
+        <path d={HEADSET_PATH} fill="none" stroke="#DCE6FF" stroke-opacity="0.85" stroke-width="1.5" vector-effect="non-scaling-stroke" />
+        <text x="640" y="330" text-anchor="middle" dominant-baseline="middle"
+              fill="#EEF3FF" font-family="Onest, sans-serif" font-weight="700" font-size="190" letter-spacing="-6">404</text>
+      </svg>
+    </div>
+
+    <h1 class="font-onest font-bold text-[#EEF3FF] text-3xl md:text-[40px] leading-tight mb-3" style="text-shadow: 0px 1px 4px #2c4481;">
+      This space hasn't been built yet.
+    </h1>
+    <p class="font-onest font-light text-[#CDD4E4] text-base md:text-lg mb-1">
+      The page you're looking for doesn't exist or has moved.
+    </p>
+    <p lang="bg" class="font-onest font-light text-[#9aa3b8] text-sm md:text-base mb-10">
+      Това пространство все още не е построено. Страницата не съществува или е преместена.
+    </p>
+
+    <div class="flex flex-wrap gap-3 justify-center">
+      <a href={homeEn} class="btn-primary">Back to home</a>
+      <a href={homeBg} lang="bg" class="btn-secondary">Към началото</a>
+    </div>
+  </main>
+</BaseLayout>
+
+<style>
+  @media (prefers-reduced-motion: no-preference) {
+    .nf-glow { animation: nfGlow 4s ease-in-out infinite; }
+  }
+  @keyframes nfGlow {
+    0%, 100% { opacity: 0.7; }
+    50% { opacity: 1; }
+  }
+</style>

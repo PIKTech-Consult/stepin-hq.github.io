@@ -25,8 +25,9 @@ const audiences = t.workflow.audiences.map((a, i) => ({ ...a, id: ids[i] }));
     <!-- Desktop grid -->
     <div class="hidden md:grid md:grid-cols-3 gap-12">
       {audiences.map(audience => (
-        <div data-reveal class="flex flex-col gap-6">
-          <div class="w-full aspect-[4/3] overflow-hidden rounded-[4px]">
+        <div data-reveal class="group flex flex-col gap-6">
+          <div class="industry-halo w-full aspect-[4/3] overflow-hidden rounded-[4px]">
+            <div class="hover-zoom w-full h-full">
             <Image
               src={cmsImage(audience.image)}
               alt={audience.image_alt}
@@ -37,6 +38,7 @@ const audiences = t.workflow.audiences.map((a, i) => ({ ...a, id: ids[i] }));
               data-reveal="zoom"
               loading="lazy"
             />
+            </div>
           </div>
           <div class="flex flex-col gap-3">
             <h3 class="font-onest font-bold text-[#A2BCFF] text-2xl">{audience.heading}</h3>
@@ -49,8 +51,9 @@ const audiences = t.workflow.audiences.map((a, i) => ({ ...a, id: ids[i] }));
     <!-- Mobile: stacked -->
     <div class="md:hidden flex flex-col gap-10">
       {audiences.map(audience => (
-        <div data-reveal class="flex flex-col gap-5">
-          <div class="w-full aspect-[4/3] overflow-hidden rounded-[4px]">
+        <div data-reveal class="group flex flex-col gap-5">
+          <div class="industry-halo w-full aspect-[4/3] overflow-hidden rounded-[4px]">
+            <div class="hover-zoom w-full h-full">
             <Image
               src={cmsImage(audience.image)}
               alt={audience.image_alt}
@@ -61,6 +64,7 @@ const audiences = t.workflow.audiences.map((a, i) => ({ ...a, id: ids[i] }));
               data-reveal="zoom"
               loading="lazy"
             />
+            </div>
           </div>
           <div class="flex flex-col gap-2">
             <h3 class="font-onest font-bold text-[#A2BCFF] text-[22px]">{audience.heading}</h3>
@@ -71,3 +75,23 @@ const audiences = t.workflow.audiences.map((a, i) => ({ ...a, id: ids[i] }));
     </div>
   </div>
 </section>
+
+<style>
+  /* Brand-blue halo around each industry photo (same light as the intro glow);
+     a little brighter while the card is hovered. */
+  .industry-halo {
+    box-shadow:
+      0 0 0 1px rgba(162, 188, 255, 0.28),
+      0 0 18px rgba(162, 188, 255, 0.18),
+      0 0 48px rgba(162, 188, 255, 0.1);
+    transition: box-shadow 0.5s ease;
+  }
+  @media (hover: hover) and (pointer: fine) {
+    .group:hover .industry-halo {
+      box-shadow:
+        0 0 0 1px rgba(162, 188, 255, 0.55),
+        0 0 24px rgba(162, 188, 255, 0.32),
+        0 0 72px rgba(162, 188, 255, 0.18);
+    }
+  }
+</style>

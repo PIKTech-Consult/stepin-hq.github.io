@@ -89,11 +89,15 @@ src/
     index.ts                   useTranslations(locale) helper
   components/                  one component per page section, plus modals
     IntroAnimation.astro       main-page intro, shared by EN and BG
+    StatementBand.astro        full-width statement over a blueprint drawing (CMS: statement)
+    MobileCTA.astro            phones: Request a Demo button pinned to the bottom
+    CardGlow.astro             cursor-following glow on .glow-card cards (mouse only)
     ScrollReveal.astro         scroll-in motion for elements marked data-reveal
   layouts/BaseLayout.astro     <head> (meta, link previews, fonts), themes, View Transition patches
   assets/                      SVG icons bundled by Astro (not CMS-managed)
   assets/images/               CMS-managed photos and logos (uploads land here)
   lib/cmsImage.ts              maps CMS image paths to files in assets/images/
+  lib/headset.ts               the VR-headset outline and halo, shared by hero, 404 and others
   styles/global.css
 ```
 
@@ -163,6 +167,15 @@ To replay the intro while developing, clear session storage (DevTools → Applic
 Main-page sections, and the photo cards under Our Services in the gallery, fade and slide in as they scroll into view. [src/components/ScrollReveal.astro](src/components/ScrollReveal.astro) (included once in `BaseLayout`) reveals any element with a `data-reveal` attribute: the default fade-up, or `zoom`, `pop`, `draw` and `badge` (see the comment at the top of the file). Elements that appear together are staggered in page order, reveals wait until the intro has finished, and a lazy-loaded image fades in only once it has downloaded.
 
 The hidden state only applies under `html.reveal-on`, which an inline script sets before paint when the browser supports IntersectionObserver and the visitor has not turned on reduced motion. Without it, everything is simply visible.
+
+### Main-page extras
+
+- **Hero visual (desktop only).** The glowing headset from the intro, with a blue perspective grid gliding through the lens (CSS only, no image). The main page and the gallery have separate concepts: don't reuse gallery photos or its photo-in-headset hero here.
+- **Statement band.** One big line between Industries and Features (`statement` in the content JSON), over a glowing blueprint floor plan drawn in SVG/CSS.
+- **Card hover light.** Cards with the `glow-card` class get a soft glow that follows the mouse and a lit border. Industry photos have a brand-blue halo (brighter on hover) and zoom slowly on hover (`.hover-zoom` wrapper). Touch screens get the halo only.
+- **Mobile "Request a Demo" bar.** Below 1024 px, a pinned button appears once the hero has scrolled away, and hides over the contact section and the footer.
+- **Contact form.** The main-page form has a "What are you working on?" dropdown, sent to Web3Forms as `project` (`contact_cta.project_label` / `project_options`, CMS-editable). The gallery form doesn't use it.
+- **404 page.** [src/pages/404.astro](src/pages/404.astro) is built to `dist/404.html`, which GitHub Pages serves for any missing URL. It is bilingual and kept out of search results (`noindex`).
 
 ### Link previews and search engines
 
@@ -371,6 +384,17 @@ To redeploy without a code change, go to **Actions → Deploy to GitHub Pages �
 
 To roll back bad content, revert the commit (`git revert <sha>` and push). CMS edits are ordinary commits, so they show in `git log` with the editor's GitHub identity.
 
+### Moving to another GitHub account or a custom domain
+
+GitHub Pages works with a domain from any registrar (GoDaddy included).
+
+1. **Transfer the repo** (Settings → General → Transfer ownership), then in the new repo set **Settings → Pages → Source = GitHub Actions**.
+2. **Site URL and base path** in `astro.config.mjs`: `site: 'https://www.example.com'` and `base: '/'` for a custom domain (or `site: 'https://<account>.github.io'`, `base: '/<repo-name>'` without one). Everything else (links, images, link previews, canonical URLs, the 404 page) is derived from these.
+3. **CMS:** update the repo name in `public/admin/config.yml` (`backend.repo`) and in `src/pages/admin/index.astro` (`REPO` in `fixImagePreviews`). In the Cloudflare Worker that handles CMS login, allow the new site origin, and point the GitHub OAuth app's callback to it.
+4. **Custom domain:** in Settings → Pages, enter the domain and, once the certificate is issued, tick **Enforce HTTPS**. At the registrar (GoDaddy: Domain → DNS), add four `A` records for `@` → `185.199.108.153`, `185.199.109.153`, `185.199.110.153`, `185.199.111.153` (optionally the matching `AAAA` records `2606:50c0:8000::153` … `8003::153`), and a `CNAME` for `www` → `<account>.github.io`. Remove GoDaddy's default "Parked" record and any domain forwarding. Verify the domain under the account's Settings → Pages to stop others claiming it.
+5. **Web3Forms:** the access keys keep working; if the keys belong to the old owner, create new ones and update `accessKey` in `ContactCTA.astro` and `GalleryPage.astro`.
+6. After the switch, re-check link previews with LinkedIn Post Inspector (they cache the old URL).
+
 ---
 
 ## Configuration reference
@@ -389,6 +413,7 @@ To roll back bad content, revert the commit (`git revert <sha>` and push). CMS e
 | Form keys | `ContactCTA.astro`, `GalleryPage.astro` | `accessKey` prop |
 | Brand colours / fonts / breakpoints | `tailwind.config.mjs` | Custom `xs: 390px`, `xl: 1440px`, `2xl: 1920px` |
 | Google Fonts | `src/layouts/BaseLayout.astro` | |
+| Site URL / repo move | `astro.config.mjs`, `public/admin/config.yml`, `src/pages/admin/index.astro` | See [Moving to another GitHub account or a custom domain](#moving-to-another-github-account-or-a-custom-domain) |
 | Page descriptions, link-preview images | page files (`description`, `image` props); defaults in `src/layouts/BaseLayout.astro` | Main-page preview images in `public/og/` |
 
 ---

@@ -2,6 +2,7 @@
 import '../styles/global.css';
 import { ViewTransitions } from 'astro:transitions';
 import ScrollReveal from '../components/ScrollReveal.astro';
+import CardGlow from '../components/CardGlow.astro';
 
 interface Props {
   title: string;
@@ -13,6 +14,8 @@ interface Props {
   imageHeight?: number;
   theme?: 'dark' | 'light' | 'gallery' | 'gray';
   noIntro?: boolean;
+  /** Keep the page out of search results (e.g. the 404 page); also drops canonical/hreflang. */
+  noindex?: boolean;
 }
 
 const locale = Astro.currentLocale ?? 'en';
@@ -27,6 +30,7 @@ const {
   imageHeight = 630,
   theme = 'dark',
   noIntro = false,
+  noindex = false,
 } = Astro.props;
 
 // Absolute URLs for search engines and link previews (LinkedIn, WhatsApp, Slack…).
@@ -44,8 +48,6 @@ const altUrls = { en: abs(pagePath), bg: abs('/bg' + pagePath) };
 const ogImage = abs(image);
 ---
 
----
-
 <!doctype html>
 <html lang={locale}>
   <head>
@@ -54,10 +56,16 @@ const ogImage = abs(image);
     <meta name="color-scheme" content="dark" />
     <meta name="description" content={description} />
     <title>{title}</title>
-    <link rel="canonical" href={canonical} />
-    <link rel="alternate" hreflang="en" href={altUrls.en} />
-    <link rel="alternate" hreflang="bg" href={altUrls.bg} />
-    <link rel="alternate" hreflang="x-default" href={altUrls.en} />
+    {noindex ? (
+      <meta name="robots" content="noindex" />
+    ) : (
+      <>
+        <link rel="canonical" href={canonical} />
+        <link rel="alternate" hreflang="en" href={altUrls.en} />
+        <link rel="alternate" hreflang="bg" href={altUrls.bg} />
+        <link rel="alternate" hreflang="x-default" href={altUrls.en} />
+      </>
+    )}
     <!-- Link previews (Open Graph is read by LinkedIn, Facebook, WhatsApp, Slack, iMessage) -->
     <meta property="og:type" content="website" />
     <meta property="og:site_name" content="STEPIN" />
@@ -137,5 +145,6 @@ const ogImage = abs(image);
   >
     <slot />
     <ScrollReveal />
+    <CardGlow />
   </body>
 </html>
