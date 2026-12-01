@@ -24,11 +24,11 @@
     "items": [
       {
         "title": "Immersive VR Walkthroughs",
-        "body": "Let clients walk through properties and designs before they're built — full presence, full scale."
+        "body": "True 1:1 scale and full presence — clients judge space, light and materials as if they were standing in the room."
       },
       {
         "title": "Link-Based Sharing",
-        "body": "Share a link, open a world. No downloads, no friction — clients explore in one click."
+        "body": "Share a link, open a world. One click and clients are inside the project."
       },
       {
         "title": "3D Format Support",
@@ -77,7 +77,7 @@
   "what_is_stepin": {
     "badge": "APPLICATION",
     "title": "What is STEPIN?",
-    "description": "We specialise in cloud-based VR that transforms your 3D models into immersive, shareable walkthroughs — accessible anywhere. Present, annotate, and get approvals in real-time collaborative sessions, accelerating sales cycles with spatial experiences that build confidence and close deals.",
+    "description": "STEPIN is a cloud-based VR service for property and design professionals. You send us your 3D models; we turn them into walkthroughs your clients can step into from anywhere.",
     "cards": [
       {
         "title": "Purpose-Built",
@@ -112,7 +112,7 @@
   },
   "how_it_works": {
     "title": "How it Works",
-    "subtitle": "From arrival to immersion, we ensure a seamless transition from the physical to the virtual realm.",
+    "subtitle": "From your files to your client's first walkthrough in three steps.",
     "steps": [
       {
         "number": "1.",
@@ -129,7 +129,7 @@
       {
         "number": "3.",
         "title": "Clients Explore",
-        "body": "Share the link — clients explore in VR, AR, or web browser.",
+        "body": "Send one link. Clients explore on their own or join you in a guided session.",
         "icon_alt": "VR safety goggles icon"
       }
     ]
