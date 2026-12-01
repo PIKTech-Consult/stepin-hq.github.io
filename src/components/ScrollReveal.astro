@@ -108,15 +108,19 @@
 
     const start = () => targets.forEach((el) => io.observe(el));
 
-    // While the intro covers the page, wait until it hands over to the hero
-    if (html.classList.contains('intro-playing')) {
+    // While the main-page intro covers the screen, wait until it removes its overlay
+    // (or, on pages using the older .intro-playing gate, until that class goes).
+    const introRunning = () =>
+      html.classList.contains('intro-playing') ||
+      (!!document.getElementById('gi-intro-layer') && !html.classList.contains('gi-skip-intro'));
+    if (introRunning()) {
       const mo = new MutationObserver(() => {
-        if (!html.classList.contains('intro-playing')) {
+        if (!introRunning()) {
           mo.disconnect();
           start();
         }
       });
-      mo.observe(html, { attributes: true, attributeFilter: ['class'] });
+      mo.observe(html, { attributes: true, attributeFilter: ['class'], childList: true, subtree: true });
     } else {
       start();
     }

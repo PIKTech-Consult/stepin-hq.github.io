@@ -1,10 +1,14 @@
 ---
+import { getImage } from 'astro:assets';
 import BaseLayout from '../../layouts/BaseLayout.astro';
 import GalleryPage from '../../components/GalleryPage.astro';
 import { useTranslations } from '../../i18n';
+import { cmsImage } from '../../lib/cmsImage';
 
 const t = useTranslations('bg');
+// Link previews show the gallery hero photo (JPG: some apps don't preview WebP).
+const shareImage = await getImage({ src: cmsImage(t.gallery.hero.hero_image), width: 1200, format: 'jpg' });
 ---
-<BaseLayout title={t.gallery.page_title} theme="gallery">
+<BaseLayout title={t.gallery.page_title} description={t.gallery.hero.body} image={shareImage.src} imageAlt={t.gallery.hero.title} imageWidth={Number(shareImage.attributes.width)} imageHeight={Number(shareImage.attributes.height)} theme="gallery">
   <GalleryPage />
 </BaseLayout>

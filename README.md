@@ -1,6 +1,6 @@
 # stepin-hq.github.io
 
-Marketing website for **STEP IN**, a B2B platform for immersive VR walkthroughs aimed at real estate, architecture and interior design. The site has two parts:
+Marketing website for **STEPIN**, a B2B platform for immersive VR walkthroughs aimed at real estate, architecture and interior design. The site has two parts:
 
 - **Main page** (`/`, `/bg/`): the product landing page.
 - **Gallery** (`/gallery`, `/bg/gallery`): the physical showroom (projection walkthroughs, curated furniture, VR sessions, partner brands).
@@ -75,6 +75,7 @@ tailwind.config.mjs            brand colours, fonts, breakpoints
 public/
   admin/config.yml             Decap CMS backend config (GitHub repo + OAuth proxy)
   favicon*, android-chrome-*, site.webmanifest
+  og/og-en.png, og/og-bg.png   link-preview images for the main pages (1200×630)
 src/
   pages/
     index.astro                EN main page (thin: lists the section components)
@@ -88,7 +89,8 @@ src/
     index.ts                   useTranslations(locale) helper
   components/                  one component per page section, plus modals
     IntroAnimation.astro       main-page intro, shared by EN and BG
-  layouts/BaseLayout.astro     <head>, fonts, themes, View Transition patches
+    ScrollReveal.astro         scroll-in motion for elements marked data-reveal
+  layouts/BaseLayout.astro     <head> (meta, link previews, fonts), themes, View Transition patches
   assets/                      SVG icons bundled by Astro (not CMS-managed)
   assets/images/               CMS-managed photos and logos (uploads land here)
   lib/cmsImage.ts              maps CMS image paths to files in assets/images/
@@ -150,10 +152,28 @@ The main page plays an intro once per browser session: a perspective grid, then 
 - `sessionStorage['stepin-intro-played']` records that it has played. Inline scripts check it **before paint** to avoid flashes.
 - `BaseLayout`'s `astro:before-swap` handler strips the intro overlay from the incoming document during View Transition navigations (for example a language switch).
 - **How the portal is drawn:** the black overlay is one SVG path, a screen-sized rectangle plus the headset outline with an even-odd fill, which leaves a headset-shaped hole. The script sizes it once, then animates only CSS `transform: scale()` and `opacity` through the Web Animations API, so browsers run it on the GPU. Avoid SVG masks or per-frame JavaScript here: they re-rasterise the whole screen every frame and stutter on iPhones.
-- **Lens effects:** while the headset is small, the STEP IN wordmark sits inside the lens (`#gi-wordmark`) and a brand-blue "power-on" glow flickers around the rim (`#gi-glow`). The glow is stacked strokes of decreasing opacity rather than an SVG blur filter (filters are slow on iPhones); stroke widths are in headset units, so the halo scales with the headset on any screen. Both layers share the portal's scale animation and fade out before it expands. The before-swap handler removes them too.
+- **Lens effects:** while the headset is small, the STEPIN wordmark sits inside the lens (`#gi-wordmark`) and a brand-blue "power-on" glow flickers around the rim (`#gi-glow`). The glow is stacked strokes of decreasing opacity rather than an SVG blur filter (filters are slow on iPhones); stroke widths are in headset units, so the halo scales with the headset on any screen. Both layers share the portal's scale animation and fade out before it expands. The before-swap handler removes them too.
+- **The hero is visible from the first paint**, underneath the intro. The headset front (`#gi-headset-rim`, filled with the page colour) hides it inside the lens and fades out during the expansion, which looks the same as fading the hero in. Don't hide the hero with `opacity: 0` again: browsers then count the page as loaded only when the intro ends (LCP went from about 4.3 s to 0.2 s with this change).
 - Browsers without the Web Animations API (iOS < 13.4) skip the intro and show the page directly.
 
 To replay the intro while developing, clear session storage (DevTools → Application → Session Storage) or open a new tab.
+
+### Scroll reveal
+
+Main-page sections fade and slide in as they scroll into view. [src/components/ScrollReveal.astro](src/components/ScrollReveal.astro) (included once in `BaseLayout`) reveals any element with a `data-reveal` attribute: the default fade-up, or `zoom`, `pop`, `draw` and `badge` (see the comment at the top of the file). Elements that appear together are staggered in page order, and reveals wait until the intro has finished.
+
+The hidden state only applies under `html.reveal-on`, which an inline script sets before paint when the browser supports IntersectionObserver and the visitor has not turned on reduced motion. Without it, everything is simply visible.
+
+### Link previews and search engines
+
+`BaseLayout` writes, for every page:
+
+- the meta description, a canonical URL, and `hreflang` links between the English and Bulgarian versions;
+- Open Graph and Twitter tags, which LinkedIn, WhatsApp, Slack, Facebook and iMessage use for link previews.
+
+Pages pass `title`, `description` and optionally `image` to `BaseLayout`. The main pages use the branded images in `public/og/` (`og-en.png`, `og-bg.png`, 1200×630). The gallery pages use their hero photo and its CMS description, so they update when the content does. All URLs are built from `site` + `base` in `astro.config.mjs`.
+
+To check a preview after deploying, paste the URL into [LinkedIn Post Inspector](https://www.linkedin.com/post-inspector/) or [opengraph.xyz](https://www.opengraph.xyz/). LinkedIn and WhatsApp cache previews, so the inspector also refreshes them.
 
 ---
 
@@ -369,6 +389,7 @@ To roll back bad content, revert the commit (`git revert <sha>` and push). CMS e
 | Form keys | `ContactCTA.astro`, `GalleryPage.astro` | `accessKey` prop |
 | Brand colours / fonts / breakpoints | `tailwind.config.mjs` | Custom `xs: 390px`, `xl: 1440px`, `2xl: 1920px` |
 | Google Fonts | `src/layouts/BaseLayout.astro` | |
+| Page descriptions, link-preview images | page files (`description`, `image` props); defaults in `src/layouts/BaseLayout.astro` | Main-page preview images in `public/og/` |
 
 ---
 
