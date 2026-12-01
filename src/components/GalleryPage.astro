@@ -109,9 +109,9 @@ const brandsGrid = brandCount <= 1 ? 'grid-cols-1' : 'grid-cols-1 lg:grid-cols-2
     </h2>
     <div class="grid lg:grid-cols-3 gap-6 xl:gap-8">
       {t.gallery.services.items.map((s) => (
-        <div class="bg-[#faf9ee] overflow-hidden">
+        <div data-reveal class="bg-[#faf9ee] overflow-hidden">
           <div class="h-[220px] xl:h-[280px] overflow-hidden">
-            <Image src={cmsImage(s.image)} alt={s.title} widths={[480, 800, 1200, 1672]} sizes="(min-width: 1024px) 33vw, 100vw" format="webp" class="w-full h-full object-cover" />
+            <Image src={cmsImage(s.image)} alt={s.title} widths={[480, 800, 1200, 1672]} sizes="(min-width: 1024px) 33vw, 100vw" format="webp" class="w-full h-full object-cover" data-reveal="zoom" />
           </div>
           <div class="p-6">
             <h3 class="font-onest font-bold text-[#2e251f] text-[18px] leading-7 mb-3">{s.title}</h3>

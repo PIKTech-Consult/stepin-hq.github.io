@@ -1,7 +1,8 @@
 ---
 // Scroll-reveal motion for any element with a data-reveal attribute:
 //   data-reveal         fade + slide up (default)
-//   data-reveal="zoom"  image settles from a slight zoom (put it on an <img> inside an overflow-hidden box)
+//   data-reveal="zoom"  image settles from a slight zoom (put it on an <img> inside an overflow-hidden box);
+//                       a lazy image that is still downloading waits until it has loaded
 //   data-reveal="pop"   icon scales up into place
 //   data-reveal="draw"  line draws from left to right (scaleX)
 //   data-reveal="badge" fade up, then a brand-blue ring pulses around the badge dot
@@ -96,9 +97,18 @@
           .sort((a, b) => (a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING ? -1 : 1));
 
         entering.forEach((el, i) => {
-          el.style.transitionDelay = `${Math.min(i, MAX_STEPS) * STAGGER_MS}ms`;
-          el.classList.add('is-revealed');
           io.unobserve(el);
+          const reveal = () => {
+            el.style.transitionDelay = `${Math.min(i, MAX_STEPS) * STAGGER_MS}ms`;
+            el.classList.add('is-revealed');
+          };
+          // Don't fade in an empty box: wait for a lazy image to finish downloading
+          if (el instanceof HTMLImageElement && !el.complete) {
+            el.addEventListener('load', reveal, { once: true });
+            el.addEventListener('error', reveal, { once: true });
+          } else {
+            reveal();
+          }
           // Drop the delay afterwards so hover/other transitions aren't delayed
           el.addEventListener('transitionend', () => { el.style.transitionDelay = ''; }, { once: true });
         });
