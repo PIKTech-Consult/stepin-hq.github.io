@@ -1,6 +1,7 @@
 ---
 import '../styles/global.css';
 import { ViewTransitions } from 'astro:transitions';
+import ScrollReveal from '../components/ScrollReveal.astro';
 
 interface Props {
   title: string;
@@ -36,6 +37,13 @@ const {
       rel="stylesheet"
     />
     <ViewTransitions />
+    <!-- Before paint: enable scroll-reveal hiding only when it can be undone
+         (IntersectionObserver present) and the visitor allows motion. -->
+    <script is:inline>
+      if ('IntersectionObserver' in window && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
+        document.documentElement.classList.add('reveal-on');
+      }
+    </script>
     <!-- Runs synchronously before paint: marks first-ever load so the intro
          animation only plays once per browser session. -->
     {!noIntro && (
@@ -49,8 +57,12 @@ const {
       // Before each View Transitions swap: patch the incoming document before paint
       // so there are no dark flashes on repeat/language-switch loads.
       document.addEventListener('astro:before-swap', (e) => {
-        if (!sessionStorage.getItem('stepin-intro-played')) return;
         const newDoc = (e as any).newDocument as Document;
+        // Keep scroll-reveal enabled across navigations (the swap copies <html> classes)
+        if (document.documentElement.classList.contains('reveal-on')) {
+          newDoc.documentElement.classList.add('reveal-on');
+        }
+        if (!sessionStorage.getItem('stepin-intro-played')) return;
 
         // ── Gallery page patches ─────────────────────────────────────────────
         const header = newDoc.getElementById('gallery-header');
@@ -80,5 +92,6 @@ const {
     data-theme={theme}
   >
     <slot />
+    <ScrollReveal />
   </body>
 </html>

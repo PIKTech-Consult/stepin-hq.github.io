@@ -7,23 +7,28 @@ const t = useTranslations(locale);
 
 <section id="contact" class="py-20 lg:py-28 xl:py-36 2xl:py-44">
   <div class="site-container">
-    <div class="bg-[#313336] rounded-[4px] p-8 md:p-12 lg:p-16">
-      <div class="max-w-[672px]">
+    <div data-reveal class="relative overflow-hidden bg-[#313336] rounded-[4px] p-8 md:p-12 lg:p-16">
+      <!-- Brand-blue glow that rises behind the card's content as it appears -->
+      <div aria-hidden="true" class="reveal-glow pointer-events-none absolute -right-1/4 -bottom-1/2 w-[80%] aspect-square rounded-full"></div>
+      <div class="relative max-w-[672px]">
         <h2
+          data-reveal
           class="font-onest font-bold text-[#EEF3FF] text-3xl md:text-[44px] xl:text-[54px] 2xl:text-[64px] leading-tight mb-6 tracking-[-1.2px]"
           style="text-shadow: 0px 1px 4px #2c4481;"
         >
           {t.contact_cta.title}
         </h2>
-        <p class="font-onest font-light text-[#CDD4E4] text-xl leading-relaxed mb-8">
+        <p data-reveal class="font-onest font-light text-[#CDD4E4] text-xl leading-relaxed mb-8">
           {t.contact_cta.subtitle}
         </p>
-        <button
-          class="btn-primary"
-          data-open-modal="main-contact-modal"
-        >
-          {t.contact_cta.cta}
-        </button>
+        <div data-reveal>
+          <button
+            class="btn-primary"
+            data-open-modal="main-contact-modal"
+          >
+            {t.contact_cta.cta}
+          </button>
+        </div>
       </div>
     </div>
   </div>
