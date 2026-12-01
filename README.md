@@ -164,7 +164,7 @@ To replay the intro while developing, clear session storage (DevTools → Applic
 
 ### Scroll reveal
 
-Main-page sections, and the photo cards under Our Services in the gallery, fade and slide in as they scroll into view. [src/components/ScrollReveal.astro](src/components/ScrollReveal.astro) (included once in `BaseLayout`) reveals any element with a `data-reveal` attribute: the default fade-up, or `zoom`, `pop`, `draw` and `badge` (see the comment at the top of the file). Elements that appear together are staggered in page order, reveals wait until the intro has finished, and a lazy-loaded image fades in only once it has downloaded.
+Main-page sections, and the photo cards under Our Services in the gallery, fade and slide in as they scroll into view. [src/components/ScrollReveal.astro](src/components/ScrollReveal.astro) (included once in `BaseLayout`) reveals any element with a `data-reveal` attribute: the default fade-up, or `zoom`, `pop` and `draw` (see the comment at the top of the file). Elements that appear together are staggered in page order, reveals wait until the intro has finished, and a lazy-loaded image fades in only once it has downloaded.
 
 The hidden state only applies under `html.reveal-on`, which an inline script sets before paint when the browser supports IntersectionObserver and the visitor has not turned on reduced motion. Without it, everything is simply visible.
 
