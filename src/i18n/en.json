@@ -12,6 +12,7 @@
   },
   "header": {
     "nav_application": "Application",
+    "nav_industries": "Industries",
     "nav_features": "Features",
     "nav_how_it_works": "How it works",
     "nav_gallery": "STEP IN Gallery",
@@ -19,7 +20,7 @@
   },
   "features": {
     "badge": "FEATURES",
-    "title": "Our Platform Facilitates",
+    "title": "Everything you need to present in VR",
     "items": [
       {
         "title": "Immersive VR Walkthroughs",
@@ -49,9 +50,9 @@
     ]
   },
   "workflow": {
-    "badge": "APPLICATION",
+    "badge": "INDUSTRIES",
     "title": "Built for your workflow",
-    "subtitle": "See how STEP IN APP adapts to the professionals who need it most.",
+    "subtitle": "See how STEPIN adapts to the professionals who need it most.",
     "audiences": [
       {
         "heading": "Interior Designers",
@@ -99,10 +100,11 @@
   },
   "footer": {
     "tagline": "Premium VR experiences for real estate, design, and retail. Step into the future.",
-    "copyright": "© 2026 STEP IN. All rights reserved.",
+    "copyright": "© 2026 STEPIN. All rights reserved.",
     "nav_heading": "Navigation",
     "nav_home": "Home",
     "nav_application": "Application",
+    "nav_industries": "Industries",
     "nav_features": "Features",
     "nav_how_it_works": "How it Works",
     "nav_gallery": "Gallery",
@@ -133,7 +135,7 @@
     ]
   },
   "contact_cta": {
-    "title": "Ready to step in your next project?",
+    "title": "Ready to step into your next project?",
     "subtitle": "Book an immersive walkthrough session for your team or clients today. Experience the power of spatial design firsthand.",
     "cta": "Request a Demo",
     "modal_title": "Request a Demo",

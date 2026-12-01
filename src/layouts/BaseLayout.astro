@@ -6,26 +6,74 @@ import ScrollReveal from '../components/ScrollReveal.astro';
 interface Props {
   title: string;
   description?: string;
+  /** Share-preview image: a site path under the base (e.g. "/og/og-en.png") or an absolute URL. */
+  image?: string;
+  imageAlt?: string;
+  imageWidth?: number;
+  imageHeight?: number;
   theme?: 'dark' | 'light' | 'gallery' | 'gray';
   noIntro?: boolean;
 }
 
+const locale = Astro.currentLocale ?? 'en';
 const {
   title,
-  description = 'Immersive VR Walkthroughs for Real Estate & Design — STEP IN',
+  description = locale === 'bg'
+    ? 'STEPIN превръща вашите 3D модели в споделими VR разходки за недвижими имоти, архитектура и интериорен дизайн.'
+    : 'STEPIN turns your 3D models into shareable VR walkthroughs for real estate, architecture and interior design.',
+  image = `/og/og-${locale === 'bg' ? 'bg' : 'en'}.png`,
+  imageAlt = 'STEPIN — Immersive VR Walkthroughs',
+  imageWidth = 1200,
+  imageHeight = 630,
   theme = 'dark',
   noIntro = false,
 } = Astro.props;
+
+// Absolute URLs for search engines and link previews (LinkedIn, WhatsApp, Slack…).
+// `base` has no trailing slash, so paths are joined by hand.
+const BASE = import.meta.env.BASE_URL.replace(/\/$/, '');
+// Paths from getImage() already include the base; plain paths like "/og/og-en.png" don't.
+const abs = (path: string) =>
+  /^https?:/.test(path) ? path : new URL(path.startsWith(BASE + '/') ? path : BASE + path, Astro.site).href;
+// GitHub Pages serves every page as a folder, so the final URL always ends in "/".
+const pathname = Astro.url.pathname.endsWith('/') ? Astro.url.pathname : Astro.url.pathname + '/';
+const canonical = new URL(pathname, Astro.site).href;
+// The same page in the other language: EN lives at /<page>/, BG at /bg/<page>/.
+const pagePath = pathname.slice(BASE.length).replace(/^\/bg\//, '/');
+const altUrls = { en: abs(pagePath), bg: abs('/bg' + pagePath) };
+const ogImage = abs(image);
+---
+
 ---
 
 <!doctype html>
-<html lang={Astro.currentLocale ?? 'en'}>
+<html lang={locale}>
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <meta name="color-scheme" content="dark" />
     <meta name="description" content={description} />
     <title>{title}</title>
+    <link rel="canonical" href={canonical} />
+    <link rel="alternate" hreflang="en" href={altUrls.en} />
+    <link rel="alternate" hreflang="bg" href={altUrls.bg} />
+    <link rel="alternate" hreflang="x-default" href={altUrls.en} />
+    <!-- Link previews (Open Graph is read by LinkedIn, Facebook, WhatsApp, Slack, iMessage) -->
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="STEPIN" />
+    <meta property="og:title" content={title} />
+    <meta property="og:description" content={description} />
+    <meta property="og:url" content={canonical} />
+    <meta property="og:image" content={ogImage} />
+    <meta property="og:image:width" content={String(imageWidth)} />
+    <meta property="og:image:height" content={String(imageHeight)} />
+    <meta property="og:image:alt" content={imageAlt} />
+    <meta property="og:locale" content={locale === 'bg' ? 'bg_BG' : 'en_US'} />
+    <meta property="og:locale:alternate" content={locale === 'bg' ? 'en_US' : 'bg_BG'} />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content={title} />
+    <meta name="twitter:description" content={description} />
+    <meta name="twitter:image" content={ogImage} />
     <link rel="apple-touch-icon" sizes="180x180" href={`${import.meta.env.BASE_URL}/apple-touch-icon.png`.replace(/\/+/g, '/')}>
     <link rel="icon" type="image/png" sizes="32x32" href={`${import.meta.env.BASE_URL}/favicon-32x32.png`.replace(/\/+/g, '/')}>
     <link rel="icon" type="image/png" sizes="16x16" href={`${import.meta.env.BASE_URL}/favicon-16x16.png`.replace(/\/+/g, '/')}>
@@ -80,10 +128,6 @@ const {
         newDoc.getElementById('gi-headset-rim')?.remove();
         newDoc.getElementById('gi-glow')?.remove();
         newDoc.getElementById('gi-wordmark')?.remove();
-        // Ensure hero content is visible immediately
-        newDoc.querySelectorAll<HTMLElement>('.hero-content').forEach(el => {
-          el.style.opacity = '1';
-        });
       });
     </script>
   </head>

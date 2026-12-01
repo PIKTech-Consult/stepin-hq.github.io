@@ -63,7 +63,7 @@
   </g>
 </svg>
 
-<!-- STEP IN wordmark inside the lens; grows with the portal so the viewer flies through it.
+<!-- STEPIN wordmark inside the lens; grows with the portal so the viewer flies through it.
      Copied from src/assets/logo-main.svg (gradient ids renamed to avoid clashing with the header logo). -->
 <svg id="gi-wordmark" class="gi-lens-layer" aria-hidden="true"
      xmlns="http://www.w3.org/2000/svg" preserveAspectRatio="none" visibility="hidden">
@@ -99,15 +99,10 @@
   body[data-theme="gray"] .grid-host {
     display: none !important;
   }
-  body[data-theme="gray"] .hero-content {
-    opacity: 0;
-  }
-
   /* ── Skip-intro: hide overlay synchronously on hard refresh (repeat load) ── */
   html.gi-skip-intro #gi-intro-layer  { display: none !important; }
   html.gi-skip-intro #gi-grid-host    { display: none !important; }
   html.gi-skip-intro #gi-headset-rim  { display: none !important; }
-  html.gi-skip-intro .hero-content   { opacity: 1 !important; }
 
   /* ── Intro grid ──────────────────────────────────────────────────────────── */
   .gi-grid-stage {
@@ -199,14 +194,12 @@
 
   function runIntro() {
     const introLayer = document.getElementById('gi-intro-layer') as SVGSVGElement | null;
-    const content    = document.querySelector<HTMLElement>('.hero-content');
 
     // Skip on language switches and back-navigation (intro already played), and on
     // old browsers without the Web Animations API (iOS < 13.4), which would otherwise
     // be left behind the black overlay.
     if (sessionStorage.getItem('stepin-intro-played') || typeof Element.prototype.animate !== 'function') {
       removeIntro();
-      if (content) content.style.opacity = '1';
       return;
     }
 
@@ -246,7 +239,6 @@
     cover?.remove();
     headsetRim.removeAttribute('visibility');
 
-    if (content) content.style.opacity = '0';
     gridPlane.classList.add('is-animating');
 
     // Web Animations on transform/opacity run on the compositor (GPU), not per-frame JS.
@@ -300,15 +292,17 @@
       { opacity: 0, offset: 1 },
     ], { duration: WORDMARK_OUT, fill: 'forwards' });
 
-    // Grid and headset front fade together as the pulse begins.
+    // Grid fades as the pulse begins.
     const fadeOut: Keyframe[] = [{ opacity: 1 }, { opacity: 0 }];
-    const gridFade = { delay: HEADSET_START_DELAY, duration: GRID_FADE_DURATION, easing: 'ease', fill: 'forwards' } as const;
-    gridHost.animate(fadeOut, gridFade);
-    headsetRim.animate(fadeOut, gridFade);
+    gridHost.animate(fadeOut, { delay: HEADSET_START_DELAY, duration: GRID_FADE_DURATION, easing: 'ease', fill: 'forwards' });
 
-    // Hero fades in during the second half of the expansion.
-    content?.animate([{ opacity: 0 }, { opacity: 1 }], {
-      delay: HEADSET_START_DELAY + T_MID,
+    // The hero is rendered (fully opaque) from the first paint, underneath the
+    // intro, so the browser counts it as painted right away (good LCP). The
+    // headset front, filled with the page colour, hides it inside the lens and
+    // fades out during the second half of the expansion, which reveals the hero
+    // exactly as the old hero fade-in did.
+    headsetRim.animate(fadeOut, {
+      delay: HERO_IN,
       duration: T_EXPAND - T_MID,
       easing: EASE_IN_OUT_CUBIC,
       fill: 'forwards',
@@ -322,10 +316,6 @@
       fill: 'forwards',
     });
     overlayFade.onfinish = () => {
-      if (content) {
-        content.style.opacity = '1';
-        content.getAnimations?.().forEach((a) => a.cancel());
-      }
       sessionStorage.setItem('stepin-intro-played', '1');
       removeIntro();
     };
