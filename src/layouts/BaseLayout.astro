@@ -66,6 +66,8 @@ const {
         newDoc.getElementById('gi-intro-layer')?.remove();
         newDoc.getElementById('gi-grid-host')?.remove();
         newDoc.getElementById('gi-headset-rim')?.remove();
+        newDoc.getElementById('gi-glow')?.remove();
+        newDoc.getElementById('gi-wordmark')?.remove();
         // Ensure hero content is visible immediately
         newDoc.querySelectorAll<HTMLElement>('.hero-content').forEach(el => {
           el.style.opacity = '1';
