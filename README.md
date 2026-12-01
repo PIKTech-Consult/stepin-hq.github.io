@@ -171,7 +171,7 @@ The hidden state only applies under `html.reveal-on`, which an inline script set
 ### Main-page extras
 
 - **Hero visual (desktop only).** The glowing headset from the intro, with a blue perspective grid gliding through the lens (CSS only, no image). The main page and the gallery have separate concepts: don't reuse gallery photos or its photo-in-headset hero here.
-- **Statement band.** One big line between Industries and Features (`statement` in the content JSON), over a glowing blueprint floor plan drawn in SVG/CSS. Its walls draw themselves when the band scrolls into view; on phones the plan sits below the text.
+- **Statement band.** One big line between Industries and Features (`statement` in the content JSON), over a glowing blueprint floor plan drawn in SVG/CSS. The plan sits below the text on every screen size, and its walls draw themselves when the band scrolls into view.
 - **Card hover light.** Cards with the `glow-card` class get a soft glow that follows the mouse and a lit border. Industry photos have a brand-blue halo (brighter on hover) and zoom slowly on hover (`.hover-zoom` wrapper). Touch screens get the halo only.
 - **Mobile "Request a Demo" bar.** Below 1024 px, a pinned button appears once the hero has scrolled away, and hides over the contact section and the footer.
 - **Contact form.** The main-page form has a "What are you working on?" dropdown, sent to Web3Forms as `project` (`contact_cta.project_label` / `project_options`, CMS-editable). The gallery form doesn't use it.

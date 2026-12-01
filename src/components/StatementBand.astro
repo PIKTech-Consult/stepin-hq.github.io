@@ -9,7 +9,7 @@ const t = useTranslations(Astro.currentLocale ?? 'en');
 const s = t.statement;
 ---
 
-<section class="statement-band relative overflow-hidden isolate md:mb-16 xl:mb-24">
+<section class="statement-band relative overflow-hidden isolate">
   <div class="statement-band__bg absolute inset-0 -z-20" data-reveal="zoom" aria-hidden="true">
     <div class="statement-band__stage">
       <div class="statement-band__plane">
@@ -32,7 +32,7 @@ const s = t.statement;
           <g class="plan-fade" stroke-width="2" stroke-opacity="0.35" stroke-dasharray="4 10">
             <path d="M80 40 H1120" /><path d="M40 80 V680" />
           </g>
-          <g class="plan-fade plan-fade--last" fill="#A2BCFF" fill-opacity="0.4" stroke="none" font-family="Onest, sans-serif" font-size="26" letter-spacing="4">
+          <g class="plan-fade plan-fade--last" fill="#C9D7FF" fill-opacity="0.85" stroke="none" font-family="Onest, sans-serif" font-size="34" font-weight="500" letter-spacing="5">
             <text x="300" y="260" text-anchor="middle">LIVING</text>
             <text x="670" y="260" text-anchor="middle">KITCHEN</text>
             <text x="970" y="200" text-anchor="middle">BATH</text>
@@ -46,7 +46,7 @@ const s = t.statement;
   <!-- Blend into the page background and keep the text readable -->
   <div class="absolute inset-0 -z-10 statement-band__shade" aria-hidden="true"></div>
 
-  <div class="site-container pt-24 pb-[80vw] md:pt-36 md:pb-44 xl:pt-48 xl:pb-60 2xl:pt-56 2xl:pb-72 text-center">
+  <div class="site-container pt-24 pb-[80vw] md:pt-32 md:pb-[66vw] lg:pb-[590px] xl:pt-40 2xl:pt-48 text-center">
     <div data-reveal class="section-badge mx-auto mb-6">
       <span>{s.badge}</span>
     </div>
@@ -65,47 +65,46 @@ const s = t.statement;
 
 <style>
   .statement-band__bg {
-    background: radial-gradient(70% 60% at 50% 55%, #16203a 0%, #121318 60%, #242424 100%);
+    background: radial-gradient(70% 55% at 50% 72%, #16203a 0%, #121318 60%, #242424 100%);
   }
+  /* The plan lies on the floor below the text, tilted away from the viewer.
+     Same composition on every screen size; only the plan's width changes. */
   .statement-band__stage {
     position: absolute;
     inset: 0;
-    perspective: 1100px;
-    perspective-origin: 50% 0%;
+    perspective: 700px;
+    perspective-origin: 50% 100%;
+    --plan-w: min(132vw, 1000px);
   }
-  /* The "drawing" lies on the floor, tilted away from the viewer */
   .statement-band__plane {
     position: absolute;
     left: 50%;
-    top: 44%;
-    width: 1400px;
-    height: 880px;
-    margin-left: -700px;
-    transform-origin: 50% 0%;
-    transform: rotateX(64deg);
+    bottom: min(6vw, 56px);
+    width: var(--plan-w);
+    height: calc(var(--plan-w) * 0.64);
+    margin-left: calc(var(--plan-w) / -2);
+    transform-origin: 50% 100%;
+    transform: rotateX(34deg);
     background-image:
       linear-gradient(rgba(162, 188, 255, 0.12) 1px, transparent 1px),
       linear-gradient(90deg, rgba(162, 188, 255, 0.12) 1px, transparent 1px);
     background-size: 50px 50px;
   }
-  /* Phones: the whole plan sits below the text, less tilted, so it reads as a drawing */
-  @media (max-width: 767px) {
-    .statement-band__stage { perspective: 700px; perspective-origin: 50% 100%; }
-    .statement-band__plane {
-      top: auto;
-      bottom: 6vw;
-      width: 132vw;
-      height: 84vw;
-      margin-left: -66vw;
-      transform-origin: 50% 100%;
-      transform: rotateX(34deg);
-    }
-    .statement-band__plan { filter: drop-shadow(0 0 4px rgba(162, 188, 255, 0.6)); }
-    .statement-band__shade {
-      background:
-        radial-gradient(90% 32% at 50% 26%, rgba(18, 19, 24, 0.8), transparent 80%),
-        linear-gradient(to bottom, #242424 0%, rgba(36, 36, 36, 0) 14%, rgba(36, 36, 36, 0) 88%, #242424 100%) !important;
-    }
+  @media (min-width: 768px) {
+    .statement-band__stage { perspective: 1100px; }
+  }
+  .statement-band__plan {
+    position: absolute;
+    inset: 6% 5%;
+    width: 90%;
+    height: 88%;
+    filter: drop-shadow(0 0 5px rgba(162, 188, 255, 0.6));
+  }
+  /* Keep the text area clean, and fade the band into the page at both ends */
+  .statement-band__shade {
+    background:
+      radial-gradient(80% 30% at 50% 24%, rgba(18, 19, 24, 0.8), transparent 80%),
+      linear-gradient(to bottom, #242424 0%, rgba(36, 36, 36, 0) 14%, rgba(36, 36, 36, 0) 88%, #242424 100%);
   }
 
   /* Drawing animation (only when scroll reveals are on; otherwise the plan is simply shown) */
@@ -122,16 +121,4 @@ const s = t.statement;
   :global(html.reveal-on) .plan-fade--last { transition-delay: 2.4s; }
   :global(html.reveal-on .is-revealed) .plan-draw path { stroke-dashoffset: 0; }
   :global(html.reveal-on .is-revealed) .plan-fade { opacity: 1; }
-  .statement-band__plan {
-    position: absolute;
-    inset: 6% 5%;
-    width: 90%;
-    height: 88%;
-    filter: drop-shadow(0 0 6px rgba(162, 188, 255, 0.55));
-  }
-  .statement-band__shade {
-    background:
-      radial-gradient(48% 42% at 50% 46%, rgba(18, 19, 24, 0.85), rgba(18, 19, 24, 0.4) 60%, transparent 85%),
-      linear-gradient(to bottom, #242424 0%, rgba(36, 36, 36, 0) 22%, rgba(36, 36, 36, 0) 66%, #242424 96%);
-  }
 </style>
