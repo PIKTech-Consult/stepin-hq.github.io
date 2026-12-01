@@ -150,6 +150,7 @@ The main page plays an intro once per browser session: a perspective grid, then 
 - `sessionStorage['stepin-intro-played']` records that it has played. Inline scripts check it **before paint** to avoid flashes.
 - `BaseLayout`'s `astro:before-swap` handler strips the intro overlay from the incoming document during View Transition navigations (for example a language switch).
 - **How the portal is drawn:** the black overlay is one SVG path, a screen-sized rectangle plus the headset outline with an even-odd fill, which leaves a headset-shaped hole. The script sizes it once, then animates only CSS `transform: scale()` and `opacity` through the Web Animations API, so browsers run it on the GPU. Avoid SVG masks or per-frame JavaScript here: they re-rasterise the whole screen every frame and stutter on iPhones.
+- **Lens effects:** while the headset is small, the STEP IN wordmark sits inside the lens (`#gi-wordmark`) and a brand-blue "power-on" glow flickers around the rim (`#gi-glow`). The glow is stacked strokes of decreasing opacity rather than an SVG blur filter (filters are slow on iPhones); stroke widths are in headset units, so the halo scales with the headset on any screen. Both layers share the portal's scale animation and fade out before it expands. The before-swap handler removes them too.
 - Browsers without the Web Animations API (iOS < 13.4) skip the intro and show the page directly.
 
 To replay the intro while developing, clear session storage (DevTools → Application → Session Storage) or open a new tab.
