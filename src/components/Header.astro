@@ -54,6 +54,10 @@ const homeUrl   = getRelativeLocaleUrl(locale, '/');
          class="font-onest font-medium text-[14px] leading-5 text-[#ECEFF9] hover:opacity-70 transition-opacity">
         {t.header.nav_application}
       </a>
+      <a href={`${homeUrl}#industries`}
+         class="font-onest font-medium text-[14px] leading-5 text-[#ECEFF9] hover:opacity-70 transition-opacity">
+        {t.header.nav_industries}
+      </a>
       <a href={`${homeUrl}#features`}
          class="font-onest font-medium text-[14px] leading-5 text-[#ECEFF9] hover:opacity-70 transition-opacity">
         {t.header.nav_features}
@@ -172,6 +176,7 @@ const homeUrl   = getRelativeLocaleUrl(locale, '/');
   <div id="mobile-menu" class="hidden lg:hidden border-t border-white/5 bg-[#1a1a1a]">
     <div class="site-container py-4 flex flex-col gap-1 items-center">
       <a href={`${homeUrl}#application`}  class="w-full text-center font-onest font-medium text-sm py-3 px-2 text-[#ECEFF9] hover:bg-white/5 rounded-lg transition-colors">{t.header.nav_application}</a>
+      <a href={`${homeUrl}#industries`}   class="w-full text-center font-onest font-medium text-sm py-3 px-2 text-[#ECEFF9] hover:bg-white/5 rounded-lg transition-colors">{t.header.nav_industries}</a>
       <a href={`${homeUrl}#features`}     class="w-full text-center font-onest font-medium text-sm py-3 px-2 text-[#ECEFF9] hover:bg-white/5 rounded-lg transition-colors">{t.header.nav_features}</a>
       <a href={`${homeUrl}#how-it-works`} class="w-full text-center font-onest font-medium text-sm py-3 px-2 text-[#ECEFF9] hover:bg-white/5 rounded-lg transition-colors">{t.header.nav_how_it_works}</a>
       <div class="w-full pt-1">

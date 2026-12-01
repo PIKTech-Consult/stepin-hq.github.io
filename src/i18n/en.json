@@ -12,6 +12,7 @@
   },
   "header": {
     "nav_application": "Application",
+    "nav_industries": "Industries",
     "nav_features": "Features",
     "nav_how_it_works": "How it works",
     "nav_gallery": "STEP IN Gallery",
@@ -49,7 +50,7 @@
     ]
   },
   "workflow": {
-    "badge": "WHO IT'S FOR",
+    "badge": "INDUSTRIES",
     "title": "Built for your workflow",
     "subtitle": "See how STEPIN adapts to the professionals who need it most.",
     "audiences": [
@@ -103,6 +104,7 @@
     "nav_heading": "Navigation",
     "nav_home": "Home",
     "nav_application": "Application",
+    "nav_industries": "Industries",
     "nav_features": "Features",
     "nav_how_it_works": "How it Works",
     "nav_gallery": "Gallery",
