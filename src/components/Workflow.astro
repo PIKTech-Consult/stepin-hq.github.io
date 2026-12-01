@@ -2,6 +2,7 @@
 import { Image } from 'astro:assets';
 import { useTranslations } from '../i18n';
 import { cmsImage } from '../lib/cmsImage';
+import StatementBand from './StatementBand.astro';
 
 const locale = Astro.currentLocale ?? 'en';
 const t = useTranslations(locale);
@@ -10,7 +11,7 @@ const ids = ['interior-designers', 'architects', 'real-estate'];
 const audiences = t.workflow.audiences.map((a, i) => ({ ...a, id: ids[i] }));
 ---
 
-<section id="industries" class="py-20 lg:py-28 xl:py-36 2xl:py-44">
+<section id="industries" class="pt-20 lg:pt-28 xl:pt-36 2xl:pt-44">
   <div class="site-container">
     <!-- Header -->
     <div class="mb-10 text-center md:text-left">
@@ -73,6 +74,9 @@ const audiences = t.workflow.audiences.map((a, i) => ({ ...a, id: ids[i] }));
       ))}
     </div>
   </div>
+
+  <!-- Closing statement: the benefit all three professions share -->
+  <StatementBand />
 </section>
 
 <style>

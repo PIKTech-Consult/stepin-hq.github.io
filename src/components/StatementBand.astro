@@ -1,5 +1,5 @@
 ---
-// Full-width band with one big statement, between Industries and Features.
+// Closing block of the Industries section: one big statement, full width.
 // Background: a glowing blueprint (floor plan on a perspective grid) drawn in code,
 // so it matches the main page's VR look and needs no photo.
 // Text: `statement` in the i18n JSON (CMS-editable).
@@ -9,7 +9,7 @@ const t = useTranslations(Astro.currentLocale ?? 'en');
 const s = t.statement;
 ---
 
-<section class="statement-band relative overflow-hidden isolate">
+<div class="statement-band relative overflow-hidden isolate">
   <div class="statement-band__bg absolute inset-0 -z-20" data-reveal="zoom" aria-hidden="true">
     <div class="statement-band__stage">
       <div class="statement-band__plane">
@@ -46,10 +46,7 @@ const s = t.statement;
   <!-- Blend into the page background and keep the text readable -->
   <div class="absolute inset-0 -z-10 statement-band__shade" aria-hidden="true"></div>
 
-  <div class="site-container pt-24 pb-[80vw] md:pt-32 md:pb-[66vw] lg:pb-[590px] xl:pt-40 2xl:pt-48 text-center">
-    <div data-reveal class="section-badge mx-auto mb-6">
-      <span>{s.badge}</span>
-    </div>
+  <div class="site-container pt-20 pb-[80vw] md:pt-24 md:pb-[66vw] lg:pb-[590px] xl:pt-28 2xl:pt-32 text-center">
     <h2 data-reveal
       class="font-onest font-bold text-[#EEF3FF] leading-[1.05] tracking-[-1px]
         text-[40px] md:text-[56px] xl:text-[72px] 2xl:text-[88px] xl:tracking-[-2px]
@@ -61,7 +58,7 @@ const s = t.statement;
       {s.body}
     </p>
   </div>
-</section>
+</div>
 
 <style>
   .statement-band__bg {
