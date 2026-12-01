@@ -74,6 +74,10 @@
       }
     ]
   },
+  "statement": {
+    "title": "Sell it before it's built.",
+    "body": "Let buyers, clients and stakeholders walk through the finished space while it is still a drawing — and decide with confidence."
+  },
   "what_is_stepin": {
     "badge": "APPLICATION",
     "title": "What is STEPIN?",
@@ -144,6 +148,13 @@
     "email_placeholder": "Your email",
     "message_placeholder": "Your message",
     "submit_label": "Send Message",
-    "success_message": "Thank you — we'll be in touch shortly."
+    "success_message": "Thank you — we'll be in touch shortly.",
+    "project_label": "What are you working on?",
+    "project_options": [
+      "Interior design",
+      "Architecture",
+      "Real estate",
+      "Something else"
+    ]
   }
 }

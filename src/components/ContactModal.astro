@@ -11,6 +11,9 @@ interface Props {
   messagePlaceholder?: string;
   submitLabel?: string;
   successMessage?: string;
+  /** Optional "What are you working on?" dropdown; sent to Web3Forms as `project`. */
+  projectLabel?: string;
+  projectOptions?: string[];
 }
 
 const {
@@ -25,6 +28,8 @@ const {
   messagePlaceholder = 'Your message',
   submitLabel = 'Send Message',
   successMessage = "Thank you — we'll be in touch shortly.",
+  projectLabel,
+  projectOptions = [],
 } = Astro.props;
 
 const isDark = theme === 'dark';
@@ -101,6 +106,19 @@ const isDark = theme === 'dark';
             class:list={[isDark ? 'contact-modal-input--dark' : 'contact-modal-input--light']}
           />
         </div>
+        {projectLabel && projectOptions.length > 0 && (
+          <div class="contact-modal-field contact-modal-select-wrap">
+            <select
+              name="project"
+              aria-label={projectLabel}
+              class="contact-modal-input contact-modal-select"
+              class:list={[isDark ? 'contact-modal-input--dark' : 'contact-modal-input--light']}
+            >
+              <option value="" selected disabled>{projectLabel}</option>
+              {projectOptions.map((o) => <option value={o}>{o}</option>)}
+            </select>
+          </div>
+        )}
         <div class="contact-modal-field">
           <textarea
             name="message"
@@ -266,6 +284,34 @@ const isDark = theme === 'dark';
   }
 
   .contact-modal-textarea { min-height: 100px; }
+
+  /* ── Project-type dropdown ──────────────────────────────────────────────── */
+  .contact-modal-select-wrap { position: relative; }
+  .contact-modal-select {
+    appearance: none;
+    -webkit-appearance: none;
+    padding-right: 2.5rem;
+    cursor: pointer;
+  }
+  /* Placeholder colour while nothing is chosen */
+  .contact-modal-select:invalid,
+  .contact-modal-select:has(option[value=""]:checked) { color: rgba(205,212,228,0.45); }
+  .contact-modal-input--light.contact-modal-select:has(option[value=""]:checked) { color: rgba(129,112,101,0.6); }
+  .contact-modal-select option { color: #141414; }
+  .contact-modal-select-wrap::after {
+    content: '';
+    position: absolute;
+    right: 1rem;
+    top: 50%;
+    width: 8px;
+    height: 8px;
+    border-right: 1.5px solid currentColor;
+    border-bottom: 1.5px solid currentColor;
+    transform: translateY(-70%) rotate(45deg);
+    opacity: 0.5;
+    pointer-events: none;
+    color: #cdd4e4;
+  }
 
   /* ── Status line ────────────────────────────────────────────────────────── */
   .contact-modal-status {

@@ -1,0 +1,121 @@
+---
+// Closing block of the Industries section: one big statement, full width.
+// Background: a glowing blueprint (floor plan on a perspective grid) drawn in code,
+// so it matches the main page's VR look and needs no photo.
+// Text: `statement` in the i18n JSON (CMS-editable).
+import { useTranslations } from '../i18n';
+
+const t = useTranslations(Astro.currentLocale ?? 'en');
+const s = t.statement;
+---
+
+<div class="statement-band relative overflow-hidden isolate">
+  <div class="statement-band__bg absolute inset-0 -z-20" data-reveal="zoom" aria-hidden="true">
+    <div class="statement-band__stage">
+      <div class="statement-band__plane">
+        <!-- Floor plan: outer walls, rooms, door swings, windows -->
+        <!-- Floor plan: walls and door swings draw themselves when the band scrolls into view,
+             then windows, door leaves, dimension lines and room labels fade in. -->
+        <svg class="statement-band__plan" viewBox="0 0 1200 760" fill="none" stroke="#A2BCFF" stroke-linecap="round" stroke-linejoin="round">
+          <g class="plan-draw" stroke-width="7" stroke-opacity="0.6">
+            <path pathLength="1" d="M80 80 H1120" /><path pathLength="1" d="M1120 80 V680" /><path pathLength="1" d="M1120 680 H80" /><path pathLength="1" d="M80 680 V80" /><path pathLength="1" d="M520 80 V300" /><path pathLength="1" d="M520 380 V430" /><path pathLength="1" d="M80 430 H260" /><path pathLength="1" d="M340 430 H700" /><path pathLength="1" d="M780 430 H1120" /><path pathLength="1" d="M820 430 V680" /><path pathLength="1" d="M820 80 V250" /><path pathLength="1" d="M820 330 V430" />
+          </g>
+          <g class="plan-draw plan-draw--late" stroke-width="3" stroke-opacity="0.45">
+            <path pathLength="1" d="M520 300 A80 80 0 0 1 600 380" /><path pathLength="1" d="M260 430 A80 80 0 0 0 340 510" /><path pathLength="1" d="M700 430 A80 80 0 0 1 780 510" /><path pathLength="1" d="M820 250 A80 80 0 0 0 900 330" />
+          </g>
+          <g class="plan-fade" stroke-width="3" stroke-opacity="0.45" stroke-dasharray="6 8">
+            <path d="M520 300 V380" /><path d="M340 430 V510" /><path d="M700 430 V510" />
+          </g>
+          <g class="plan-fade" stroke-width="11" stroke-opacity="0.35">
+            <path d="M200 80 H400" /><path d="M640 80 H760" /><path d="M940 80 H1060" /><path d="M1120 520 V620" /><path d="M300 680 H520" />
+          </g>
+          <g class="plan-fade" stroke-width="2" stroke-opacity="0.35" stroke-dasharray="4 10">
+            <path d="M80 40 H1120" /><path d="M40 80 V680" />
+          </g>
+          <g class="plan-fade plan-fade--last" fill="#C9D7FF" fill-opacity="0.85" stroke="none" font-family="Onest, sans-serif" font-size="34" font-weight="500" letter-spacing="5">
+            <text x="300" y="260" text-anchor="middle">LIVING</text>
+            <text x="670" y="260" text-anchor="middle">KITCHEN</text>
+            <text x="970" y="200" text-anchor="middle">BATH</text>
+            <text x="450" y="570" text-anchor="middle">BEDROOM</text>
+            <text x="970" y="570" text-anchor="middle">STUDY</text>
+          </g>
+        </svg>
+      </div>
+    </div>
+  </div>
+  <!-- Blend into the page background and keep the text readable -->
+  <div class="absolute inset-0 -z-10 statement-band__shade" aria-hidden="true"></div>
+
+  <div class="site-container pt-20 pb-[80vw] md:pt-24 md:pb-[66vw] lg:pb-[590px] xl:pt-28 2xl:pt-32 text-center">
+    <h2 data-reveal
+      class="font-onest font-bold text-[#EEF3FF] leading-[1.05] tracking-[-1px]
+        text-[40px] md:text-[56px] xl:text-[72px] 2xl:text-[88px] xl:tracking-[-2px]
+        max-w-[14ch] mx-auto mb-6"
+      style="text-shadow: 0 2px 24px rgba(44, 68, 129, 0.6);">
+      {s.title}
+    </h2>
+    <p data-reveal class="font-onest font-light text-[#CDD4E4] text-lg xl:text-xl leading-relaxed max-w-[640px] mx-auto">
+      {s.body}
+    </p>
+  </div>
+</div>
+
+<style>
+  .statement-band__bg {
+    background: radial-gradient(70% 55% at 50% 72%, #16203a 0%, #121318 60%, #242424 100%);
+  }
+  /* The plan lies on the floor below the text, tilted away from the viewer.
+     Same composition on every screen size; only the plan's width changes. */
+  .statement-band__stage {
+    position: absolute;
+    inset: 0;
+    perspective: 700px;
+    perspective-origin: 50% 100%;
+    --plan-w: min(132vw, 1000px);
+  }
+  .statement-band__plane {
+    position: absolute;
+    left: 50%;
+    bottom: min(6vw, 56px);
+    width: var(--plan-w);
+    height: calc(var(--plan-w) * 0.64);
+    margin-left: calc(var(--plan-w) / -2);
+    transform-origin: 50% 100%;
+    transform: rotateX(34deg);
+    background-image:
+      linear-gradient(rgba(162, 188, 255, 0.12) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(162, 188, 255, 0.12) 1px, transparent 1px);
+    background-size: 50px 50px;
+  }
+  @media (min-width: 768px) {
+    .statement-band__stage { perspective: 1100px; }
+  }
+  .statement-band__plan {
+    position: absolute;
+    inset: 6% 5%;
+    width: 90%;
+    height: 88%;
+    filter: drop-shadow(0 0 5px rgba(162, 188, 255, 0.6));
+  }
+  /* Keep the text area clean, and fade the band into the page at both ends */
+  .statement-band__shade {
+    background:
+      radial-gradient(80% 30% at 50% 24%, rgba(18, 19, 24, 0.8), transparent 80%),
+      linear-gradient(to bottom, #242424 0%, rgba(36, 36, 36, 0) 14%, rgba(36, 36, 36, 0) 88%, #242424 100%);
+  }
+
+  /* Drawing animation (only when scroll reveals are on; otherwise the plan is simply shown) */
+  :global(html.reveal-on) .plan-draw path {
+    stroke-dasharray: 1 1;
+    stroke-dashoffset: 1;
+    transition: stroke-dashoffset 2.2s cubic-bezier(0.45, 0, 0.2, 1) 0.3s;
+  }
+  :global(html.reveal-on) .plan-draw--late path { transition-delay: 1.4s; transition-duration: 1s; }
+  :global(html.reveal-on) .plan-fade {
+    opacity: 0;
+    transition: opacity 1s ease 1.9s;
+  }
+  :global(html.reveal-on) .plan-fade--last { transition-delay: 2.4s; }
+  :global(html.reveal-on .is-revealed) .plan-draw path { stroke-dashoffset: 0; }
+  :global(html.reveal-on .is-revealed) .plan-fade { opacity: 1; }
+</style>

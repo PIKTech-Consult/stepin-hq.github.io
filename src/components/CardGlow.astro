@@ -1,0 +1,64 @@
+---
+// Hover light for cards: a soft brand-blue glow follows the cursor across any
+// element with class "glow-card", and its border lights up near the cursor.
+// Mouse/trackpad only (hover + fine pointer); touch screens are unaffected.
+// One delegated pointermove listener sets --mx/--my on the hovered card.
+---
+
+<style is:global>
+  @media (hover: hover) and (pointer: fine) {
+    .glow-card {
+      position: relative;
+      isolation: isolate;
+    }
+    .glow-card::before,
+    .glow-card::after {
+      content: '';
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      opacity: 0;
+      transition: opacity 0.35s ease;
+      border-radius: inherit;
+    }
+    /* Inner glow */
+    .glow-card::before {
+      z-index: -1;
+      background: radial-gradient(420px circle at var(--mx, 50%) var(--my, 50%), rgba(162, 188, 255, 0.11), transparent 45%);
+    }
+    /* Border light: same gradient, masked to a 1px ring */
+    .glow-card::after {
+      padding: 1px;
+      background: radial-gradient(260px circle at var(--mx, 50%) var(--my, 50%), rgba(162, 188, 255, 0.75), transparent 60%);
+      -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+      -webkit-mask-composite: xor;
+      mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0);
+    }
+    .glow-card:hover::before,
+    .glow-card:hover::after {
+      opacity: 1;
+    }
+
+    /* Photos that slowly zoom on hover (wrap the <img> in .hover-zoom inside an overflow-hidden box) */
+    .hover-zoom {
+      transition: transform 1.2s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    .group:hover .hover-zoom {
+      transform: scale(1.04);
+    }
+  }
+</style>
+
+<script>
+  if (matchMedia('(hover: hover) and (pointer: fine)').matches) {
+    let card: HTMLElement | null = null;
+    document.addEventListener('pointermove', (e) => {
+      const target = (e.target as Element | null)?.closest?.('.glow-card') as HTMLElement | null;
+      card = target;
+      if (!card) return;
+      const r = card.getBoundingClientRect();
+      card.style.setProperty('--mx', `${e.clientX - r.left}px`);
+      card.style.setProperty('--my', `${e.clientY - r.top}px`);
+    }, { passive: true });
+  }
+</script>
