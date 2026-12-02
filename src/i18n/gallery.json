@@ -1,0 +1,136 @@
+{
+  "en": {
+    "page_title": "Gallery — STEP IN",
+    "header": {
+      "gallery_label": "GALLERY",
+      "back_to_main": "Back to main site",
+      "request_session": "Request a Session"
+    },
+    "hero": {
+      "title": "A Premium Showroom Experience",
+      "body": "Explore curated furniture, walk through spaces in VR, and witness high-impact laser presentations — all under one roof.",
+      "cta_primary": "Request a Session",
+      "cta_secondary": "Explore our Features",
+      "hero_image": "/images/modern-styled-small-entryway.jpg",
+      "watermark": "GALLERY"
+    },
+    "services": {
+      "title": "Our Services",
+      "items": [
+        {
+          "title": "Projection Walkthroughs",
+          "desc": "Walk through projected floor plans at scale. See spatial layouts come alive with high-precision projectors in our showroom studio.",
+          "image": "/images/projection-walkthroughs.jpg"
+        },
+        {
+          "title": "Curated Interior & Furniture",
+          "desc": "Browse a curated catalog of premium furniture — see pieces in context, touch materials, and make confident decisions before you commit.",
+          "image": "/images/curated-interior-and-furniture.jpg"
+        },
+        {
+          "title": "VR Walkthrough Sessions",
+          "desc": "Book a private session in our showroom. Walk through your future space at full scale in immersive VR — feel every detail before it's built.",
+          "image": "/images/vr-walkthrough-sessions.jpg"
+        }
+      ]
+    },
+    "brands": {
+      "title": "Brands We Offer",
+      "subtitle": "We partner with leading manufacturers to bring you the finest in contemporary furniture and interiors.",
+      "items": [
+        {
+          "name": "Sira Cucine",
+          "desc": "The Sira kitchens are part of the daily experience of many families, in Italy and around the world.",
+          "logo": "/images/sira-cucine-logo.jpg"
+        },
+        {
+          "name": "Atelier Nieri",
+          "desc": "Italian family business producing high-end living rooms for over 90 years.",
+          "logo": "/images/atelier-nieri-logo.jpg"
+        }
+      ]
+    },
+    "reserve_cta": {
+      "title": "Reserve your session at the STEP IN Gallery",
+      "body": "Book an immersive walkthrough session for your team or clients today. Experience the power of spatial design firsthand.",
+      "cta": "Request a Session"
+    },
+    "contact_modal": {
+      "title": "Request a Session",
+      "subtitle": "Leave your details and we'll be in touch to confirm your booking.",
+      "name_placeholder": "Your name",
+      "email_placeholder": "Your email",
+      "message_placeholder": "Tell us about your project or any questions you have",
+      "submit_label": "Request a Session",
+      "success_message": "Thank you — we'll confirm your session shortly."
+    },
+    "footer_back_to_main": "Back to main site"
+  },
+  "bg": {
+    "page_title": "Галерия — STEP IN",
+    "header": {
+      "gallery_label": "GALLERY",
+      "back_to_main": "Към основния сайт",
+      "request_session": "Заявете сесия"
+    },
+    "hero": {
+      "title": "Премиум шоурум изживяване",
+      "body": "Разгледайте подбрано обзавеждане, разходете се из пространства с VR и станете свидетели на впечатляващи лазерни презентации — всичко на едно място.",
+      "cta_primary": "Заявете сесия",
+      "cta_secondary": "Разгледайте услугите",
+      "hero_image": "/images/modern-styled-small-entryway.jpg",
+      "watermark": "ГАЛЕРИЯ"
+    },
+    "services": {
+      "title": "Нашите услуги",
+      "items": [
+        {
+          "title": "Проекционни разходки",
+          "desc": "Разходете се из проектирани архитектурни планове в реален мащаб. Вижте пространствените оформления да оживяват с прецизни проектори в нашето шоурум студио.",
+          "image": "/images/projection-walkthroughs.jpg"
+        },
+        {
+          "title": "Подбрано обзавеждане и интериор",
+          "desc": "Разгледайте внимателно подбран каталог с премиум мебели — вижте парчетата в контекст, усетете материалите и вземете уверени решения преди да се ангажирате.",
+          "image": "/images/curated-interior-and-furniture.jpg"
+        },
+        {
+          "title": "VR разходки",
+          "desc": "Резервирайте частна сесия в нашето шоурум. Разходете се из бъдещото си пространство в пълен мащаб с потапяща VR — усетете всеки детайл преди то да бъде изградено.",
+          "image": "/images/vr-walkthrough-sessions.jpg"
+        }
+      ]
+    },
+    "brands": {
+      "title": "Марките, с които работим",
+      "subtitle": "Партнираме с водещи производители, за да ви предложим най-доброто в съвременното обзавеждане и интериор.",
+      "items": [
+        {
+          "name": "Sira Cucine",
+          "desc": "Кухните Sira са част от ежедневието на много семейства в Италия и по целия свят.",
+          "logo": "/images/sira-cucine-logo.jpg"
+        },
+        {
+          "name": "Atelier Nieri",
+          "desc": "Италианско семейно предприятие, произвеждащо луксозни хола от над 90 години.",
+          "logo": "/images/atelier-nieri-logo.jpg"
+        }
+      ]
+    },
+    "reserve_cta": {
+      "title": "Резервирайте сесия в STEP IN Галерия",
+      "body": "Резервирайте потапяща VR сесия за вашия екип или клиенти още днес. Изживейте силата на пространствения дизайн на живо.",
+      "cta": "Заявете сесия"
+    },
+    "contact_modal": {
+      "title": "Заявете сесия",
+      "subtitle": "Оставете данните си и ще потвърдим вашата резервация.",
+      "name_placeholder": "Вашето име",
+      "email_placeholder": "Вашият имейл",
+      "message_placeholder": "Разкажете ни за вашия проект или въпроси",
+      "submit_label": "Заявете сесия",
+      "success_message": "Благодарим! Ще потвърдим сесията ви скоро."
+    },
+    "footer_back_to_main": "Към основния сайт"
+  }
+}

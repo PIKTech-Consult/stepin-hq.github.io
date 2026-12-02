@@ -1,0 +1,310 @@
+{
+  "en": {
+    "header": {
+      "nav_application": "Application",
+      "nav_industries": "Industries",
+      "nav_features": "Features",
+      "nav_how_it_works": "How it works",
+      "nav_gallery": "STEP IN Gallery",
+      "request_demo": "Request a Demo"
+    },
+    "hero": {
+      "badge": "REDEFINE THE WALKTHROUGH",
+      "title_start": "Immersive",
+      "title_highlight": "VR Walkthroughs",
+      "title_end": "for Real Estate & Design",
+      "subtitle": "A B2B platform that transforms 3D models into shareable VR experiences — accelerate your pipeline, impress stakeholders, and close deals with confidence.",
+      "cta_demo": "Request a Demo",
+      "cta_video": "Watch the Experience",
+      "video_enabled": false,
+      "video_url": ""
+    },
+    "what_is_stepin": {
+      "badge": "APPLICATION",
+      "title": "What is STEPIN?",
+      "description": "STEPIN is a cloud-based VR service for property and design professionals. You send us your 3D models; we turn them into walkthroughs your clients can step into from anywhere.",
+      "cards": [
+        {
+          "title": "Purpose-Built",
+          "body": "A cloud-based VR platform for real estate, architecture, and interior design professionals."
+        },
+        {
+          "title": "Models by You",
+          "body": "Upload your 3D models — we turn them into shareable, immersive walkthroughs."
+        },
+        {
+          "title": "Explore in Virtual",
+          "body": "Clients explore projects in VR, AR, or any web browser — no app install required."
+        }
+      ]
+    },
+    "workflow": {
+      "badge": "INDUSTRIES",
+      "title": "Built for your workflow",
+      "subtitle": "See how STEPIN adapts to the professionals who need it most.",
+      "audiences": [
+        {
+          "heading": "Interior Designers",
+          "body": "Present material palettes, lighting scenarios, and spatial layouts in full-scale VR. Let clients feel the space before a single swatch is ordered — iterate faster, align expectations, and deliver with confidence.",
+          "image": "/images/interior-designers.jpg",
+          "image_alt": "Interior designer working with a client in a VR environment"
+        },
+        {
+          "heading": "Architects",
+          "body": "Communicate massing, spatial flow, and design intent with unmatched clarity. Walk stakeholders through your vision at 1:1 scale — accelerate approvals and reduce costly revisions.",
+          "image": "/images/architects.jpg",
+          "image_alt": "Architect presenting a building walkthrough in VR"
+        },
+        {
+          "heading": "Real Estate Brokers",
+          "body": "Sell properties before they're built. Give remote buyers immersive tours, showcase off-plan developments, and stand out in competitive markets with presentations that close.",
+          "image": "/images/real-estate-brokers.jpg",
+          "image_alt": "Real estate broker showing a VR property tour to clients"
+        }
+      ]
+    },
+    "statement": {
+      "title": "Sell it before it's built.",
+      "body": "Let buyers, clients and stakeholders walk through the finished space while it is still a drawing — and decide with confidence."
+    },
+    "features": {
+      "badge": "FEATURES",
+      "title": "Our Platform Facilitates",
+      "items": [
+        {
+          "title": "Immersive VR Walkthroughs",
+          "body": "True 1:1 scale and full presence — clients judge space, light and materials as if they were standing in the room."
+        },
+        {
+          "title": "Link-Based Sharing",
+          "body": "Share a link, open a world. One click and clients are inside the project."
+        },
+        {
+          "title": "3D Format Support",
+          "body": "We work with .FBX, .OBJ, .glTF, Revit, and SketchUp files — bring your workflow as-is."
+        },
+        {
+          "title": "Sales Presentations",
+          "body": "Turn walkthroughs into closing tools — annotate, compare finishes, and get real-time approvals."
+        },
+        {
+          "title": "AR Preview",
+          "body": "Preview furniture and spaces in augmented reality on any smartphone.",
+          "coming_soon_label": "(Coming Soon)"
+        },
+        {
+          "title": "Multi-User Sessions",
+          "body": "Guide clients through spaces together — collaborate remotely in real-time VR."
+        }
+      ]
+    },
+    "how_it_works": {
+      "title": "How it Works",
+      "subtitle": "From your files to your client's first walkthrough in three steps.",
+      "steps": [
+        {
+          "number": "1.",
+          "title": "Upload",
+          "body": "Submit your 3D files and project brief through our platform.",
+          "icon_alt": "3D model file icon"
+        },
+        {
+          "number": "2.",
+          "title": "We Optimize",
+          "body": "Our team prepares and optimizes your scene for peak visual fidelity.",
+          "icon_alt": "Magic wand optimization icon"
+        },
+        {
+          "number": "3.",
+          "title": "Clients Explore",
+          "body": "Send one link. Clients explore on their own or join you in a guided session.",
+          "icon_alt": "VR safety goggles icon"
+        }
+      ]
+    },
+    "contact_cta": {
+      "title": "Ready to step into your next project?",
+      "subtitle": "Book an immersive walkthrough session for your team or clients today. Experience the power of spatial design firsthand.",
+      "cta": "Request a Demo",
+      "modal_title": "Request a Demo",
+      "modal_subtitle": "Leave your details and we'll get back to you.",
+      "name_placeholder": "Your name",
+      "email_placeholder": "Your email",
+      "message_placeholder": "Your message",
+      "submit_label": "Send Message",
+      "success_message": "Thank you — we'll be in touch shortly.",
+      "project_label": "What are you working on?",
+      "project_options": [
+        "Interior design",
+        "Architecture",
+        "Real estate",
+        "Something else"
+      ]
+    },
+    "footer": {
+      "tagline": "Premium VR experiences for real estate, design, and retail. Step into the future.",
+      "copyright": "© 2026 STEPIN. All rights reserved.",
+      "nav_heading": "Navigation",
+      "nav_home": "Home",
+      "nav_application": "Application",
+      "nav_industries": "Industries",
+      "nav_features": "Features",
+      "nav_how_it_works": "How it Works",
+      "nav_gallery": "Gallery"
+    }
+  },
+  "bg": {
+    "header": {
+      "nav_application": "Приложение",
+      "nav_industries": "Индустрии",
+      "nav_features": "Функции",
+      "nav_how_it_works": "Как работи",
+      "nav_gallery": "STEP IN Галерия",
+      "request_demo": "Заявете демо"
+    },
+    "hero": {
+      "badge": "ПРЕОТКРИЙТЕ РАЗХОДКАТА",
+      "title_start": "Потапящи",
+      "title_highlight": "VR разходки",
+      "title_end": "за недвижими имоти и дизайн",
+      "subtitle": "B2B платформа, превръщаща 3D модели в споделими VR преживявания — ускорете процеса, впечатлете клиентите и затваряйте сделки с увереност.",
+      "cta_demo": "Заявете демо",
+      "cta_video": "Гледайте изживяването",
+      "video_enabled": false,
+      "video_url": ""
+    },
+    "what_is_stepin": {
+      "badge": "ПРИЛОЖЕНИЕ",
+      "title": "Какво е STEPIN?",
+      "description": "STEPIN е облачна VR услуга за специалисти в имотите и дизайна. Вие ни изпращате своите 3D модели, а ние ги превръщаме в разходки, в които клиентите ви влизат отвсякъде.",
+      "cards": [
+        {
+          "title": "Специализирана",
+          "body": "Облачна VR платформа за специалисти в недвижимите имоти, архитектурата и интериорния дизайн."
+        },
+        {
+          "title": "Вашите модели",
+          "body": "Качете своите 3D модели — ние ги превръщаме в споделими, потапящи разходки."
+        },
+        {
+          "title": "Виртуално изживяване",
+          "body": "Клиентите разглеждат проектите ви чрез VR, AR или уеб браузър — без инсталация."
+        }
+      ]
+    },
+    "workflow": {
+      "badge": "ИНДУСТРИИ",
+      "title": "Създадена за вашия процес",
+      "subtitle": "Вижте как STEPIN се адаптира към специалистите, които имат най-голяма нужда от него.",
+      "audiences": [
+        {
+          "heading": "Интериорни дизайнери",
+          "body": "Представете палитри от материали, сценарии за осветление и пространствени решения в пълномащабен VR. Нека клиентите усетят пространството преди да е поръчан и един мостер — итерирайте по-бързо и доставяйте с увереност.",
+          "image": "/images/interior-designers.jpg",
+          "image_alt": "Интериорен дизайнер работи с клиент в VR среда"
+        },
+        {
+          "heading": "Архитекти",
+          "body": "Комуникирайте обемите, пространствения поток и дизайнерската концепция с изключителна яснота. Разходете заинтересованите страни из визията си в мащаб 1:1 — ускорете одобренията и намалете скъпоструващите ревизии.",
+          "image": "/images/architects.jpg",
+          "image_alt": "Архитект представя VR разходка на сграда"
+        },
+        {
+          "heading": "Брокери на имоти",
+          "body": "Продавайте имоти преди да са построени. Предложете на отдалечени купувачи потапящи обиколки, представете проекти на зелено и се откроявайте на конкурентния пазар с презентации, които затварят сделки.",
+          "image": "/images/real-estate-brokers.jpg",
+          "image_alt": "Брокер показва VR обиколка на имот на клиенти"
+        }
+      ]
+    },
+    "statement": {
+      "title": "Продайте го, преди да е построено.",
+      "body": "Нека купувачи, клиенти и инвеститори се разходят в завършеното пространство, докато то все още е чертеж — и решат с увереност."
+    },
+    "features": {
+      "badge": "ФУНКЦИИ",
+      "title": "Нашата платформа предлага",
+      "items": [
+        {
+          "title": "Потапящи VR разходки",
+          "body": "Истински мащаб 1:1 и пълно присъствие — клиентите преценяват пространство, светлина и материали, сякаш са в стаята."
+        },
+        {
+          "title": "Споделяне с линк",
+          "body": "Споделете линк, отворете свят. Един клик и клиентите са вътре в проекта."
+        },
+        {
+          "title": "Поддръжка на 3D формати",
+          "body": "Работим с .FBX, .OBJ, .glTF, Revit и SketchUp файлове — запазете работния си процес."
+        },
+        {
+          "title": "Търговски презентации",
+          "body": "Превърнете разходките в инструменти за затваряне — коментирайте, сравнявайте и получавайте одобрения в реално време."
+        },
+        {
+          "title": "AR преглед",
+          "body": "Преглеждайте мебели и пространства в добавена реалност на всеки смартфон.",
+          "coming_soon_label": "(Очаква се)"
+        },
+        {
+          "title": "Многопотребителски сесии",
+          "body": "Водете клиентите из пространствата заедно — сътрудничете дистанционно в реално VR."
+        }
+      ]
+    },
+    "how_it_works": {
+      "title": "Как работи",
+      "subtitle": "От вашите файлове до първата разходка на клиента в три стъпки.",
+      "steps": [
+        {
+          "number": "1.",
+          "title": "Качване",
+          "body": "Изпратете вашите 3D файлове и проектно задание през нашата платформа.",
+          "icon_alt": "Икона на 3D файл"
+        },
+        {
+          "number": "2.",
+          "title": "Ние оптимизираме",
+          "body": "Нашият екип подготвя и оптимизира сцената за максимално визуално качество.",
+          "icon_alt": "Икона за оптимизация"
+        },
+        {
+          "number": "3.",
+          "title": "Клиентите разглеждат",
+          "body": "Изпратете един линк. Клиентите разглеждат сами или в съвместна сесия, водена от вас.",
+          "icon_alt": "Икона на VR очила"
+        }
+      ]
+    },
+    "contact_cta": {
+      "title": "Готови ли сте да влезете в следващия проект?",
+      "subtitle": "Резервирайте потапяща разходка за вашия екип или клиенти още днес. Преживейте силата на пространствения дизайн от първо лице.",
+      "cta": "Заявете демо",
+      "modal_title": "Заявете демо",
+      "modal_subtitle": "Оставете вашите данни и ще се свържем с вас.",
+      "name_placeholder": "Вашето име",
+      "email_placeholder": "Вашият имейл",
+      "message_placeholder": "Вашето съобщение",
+      "submit_label": "Изпратете",
+      "success_message": "Благодарим! Ще се свържем скоро.",
+      "project_label": "По какъв проект работите?",
+      "project_options": [
+        "Интериорен дизайн",
+        "Архитектура",
+        "Недвижими имоти",
+        "Друго"
+      ]
+    },
+    "footer": {
+      "tagline": "Премиум VR преживявания за недвижими имоти, дизайн и търговия. Стъпете в бъдещето.",
+      "copyright": "© 2026 STEPIN. Всички права запазени.",
+      "nav_heading": "Навигация",
+      "nav_home": "Начало",
+      "nav_application": "Приложение",
+      "nav_industries": "Индустрии",
+      "nav_features": "Функции",
+      "nav_how_it_works": "Как работи",
+      "nav_gallery": "Галерия"
+    }
+  }
+}
