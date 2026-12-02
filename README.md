@@ -36,11 +36,12 @@ Live URL: `https://piktech-consult.github.io/stepin-hq.github.io/`
 | Images             | `astro:assets` + sharp (CMS uploads resized to WebP at build)     |
 | i18n               | Astro built-in i18n routing + JSON translation files              |
 | Page transitions   | Astro View Transitions (`<ViewTransitions />`)                    |
-| Content editing    | [Decap CMS 3](https://decapcms.org) loaded from unpkg             |
+| Content editing    | [Decap CMS 3](https://decapcms.org) (pinned 3.18.0) from unpkg    |
 | CMS authentication | GitHub OAuth through a Cloudflare Worker proxy                    |
 | Contact forms      | [Web3Forms](https://web3forms.com) (form-to-email API)            |
 | Hosting            | GitHub Pages, deployed by GitHub Actions                          |
 | Fonts              | Google Fonts (Onest, Manrope, Cormorant Garamond, Antic Didone)   |
+| Analytics          | Google Tag Manager (the marketing team's container)               |
 
 The repo has no test suite, linter or backend.
 
@@ -83,7 +84,8 @@ src/
     gallery.astro              EN gallery
     bg/index.astro             BG main page
     bg/gallery.astro           BG gallery
-    admin/index.astro          CMS admin page; holds the CMS field schema
+    404.astro                  branded "page not found" (bilingual, noindex)
+    admin/index.astro          CMS admin page: field schema, preview pane, live-status pill
   i18n/
     main.json                  main page copy, { "en": {...}, "bg": {...} } (CMS-editable)
     gallery.json               gallery copy, same shape (CMS-editable)
@@ -98,8 +100,9 @@ src/
   assets/                      SVG icons bundled by Astro (not CMS-managed)
   assets/images/               CMS-managed photos and logos (uploads land here)
   lib/cmsImage.ts              maps CMS image paths to files in assets/images/
-  lib/headset.ts               the VR-headset outline and halo, shared by hero, 404 and others
+  lib/headset.ts               the VR-headset outline and halo (hero visual, 404 page)
   styles/global.css
+  site.config.ts               site-wide settings: Google Tag Manager ID
 ```
 
 ---
@@ -134,7 +137,7 @@ Configured in [astro.config.mjs](astro.config.mjs):
 ### Images
 
 ```text
-Editor uploads in the CMS
+Editor uploads in the CMS and publishes
       │  commit to main: src/assets/images/<file>.jpg   (the original, kept in Git)
       │                  src/i18n/*.json → "/images/<file>.jpg"
       ▼
@@ -147,7 +150,7 @@ GitHub Pages serves only the copies: /stepin-hq.github.io/_astro/<file>.<hash>.w
 
 - **Originals live in the repo**, in `src/assets/images/`. The site never serves them. Only images that the content references get WebP copies.
 - **`/images/<file>` is a name, not a URL.** CMS image fields store it (Decap's `public_folder`), and [src/lib/cmsImage.ts](src/lib/cmsImage.ts) maps it to the file. Nothing is served at that address.
-- **Sizes per component:** `Workflow` and the gallery services use `<Image>` with `widths`/`sizes`. Logos get 200/400 px versions. The gallery hero is desktop-only, so it is a `<picture>` whose WebP `<source>` only matches at `min-width: 1024px`, so phones don't download it. It is clipped to the headset shape with CSS `clip-path`.
+- **Sizes per component:** `Workflow` and the gallery services use `<Image>` with `widths`/`sizes`. Logos get 200/400 px versions. The gallery hero is desktop-only, so it is a `<picture>` whose WebP `<source>` only matches at `min-width: 1024px`, so phones don't download it. It is clipped to the headset shape with CSS `clip-path`. The gallery page files also make a 1200 px JPG of the hero photo for link previews.
 - **The build fails on a bad image**, with a message that names it: a referenced file missing from `src/assets/images/`, or a format the pipeline can't convert (anything other than JPG, PNG, WebP, AVIF or GIF, for example iPhone HEIC photos). The live site keeps the previous deploy until the content is fixed.
 
 ### Intro animation
@@ -214,7 +217,7 @@ The site loads the marketing team's Google Tag Manager container. Everything tha
 
 ## Content manager (CMS)
 
-The repo ships with **Decap CMS**, a Git-based content manager. It edits `src/i18n/main.json` and `gallery.json` and uploads images to `src/assets/images/`. English and Bulgarian are edited **side by side**. Saving creates a **draft** (a branch and pull request); **publishing** merges it into `main`, which redeploys the site in about 2 minutes.
+The repo ships with **Decap CMS**, a Git-based content manager. It edits `src/i18n/main.json` and `gallery.json` and uploads images to `src/assets/images/`. English and Bulgarian are edited **side by side**. Saving creates a **draft** (a branch and pull request); once it is set to **Ready**, **publishing** merges it into `main`, which redeploys the site in about 2 minutes.
 
 > It is a content management system, not a customer-relationship tool. Leads from the contact forms do not go to the CMS. They are emailed through Web3Forms ([see below](#contact-forms-and-lead-capture)).
 
@@ -265,7 +268,7 @@ Sections are listed in page order and start collapsed. **Main page:** Top menu, 
 - **Side by side.** The editor shows English on the left and Bulgarian on the right. Texts are per language. Single images and settings (the gallery hero photo, the video switch and link) are shared and only edited on the English side.
 - **Lists are per language.** Decap can't share fields inside a list, so photos in lists (Industries, Our services, Brands) must be set in both languages.
 - **Fixed lists.** What is STEPIN? cards, Features and How it works steps are matched to icons by position, so the CMS doesn't allow adding, removing or reordering them.
-- **Drafts.** Saving keeps a draft; the **Workflow** tab lists drafts as Drafts → In review → Ready. **Publish** puts it live.
+- **Drafts.** **Save** keeps a draft. To put it live: **Status → Ready**, then **Publish → Publish now** (Decap refuses to publish a draft that isn't Ready). The **Workflow** tab shows all drafts as Drafts / In review / Ready columns; you can drag a card to Ready and publish from there too.
 - **Preview.** The right-hand pane shows a simplified version of the page (texts and photos, not the exact design), updated as you type.
 - **Is it live?** A pill in the bottom-left corner shows the latest deploy of `main` from the GitHub API: "Publishing… (about 2 min)", "Live site up to date · updated 3 min ago", or a failure. It checks once a minute (GitHub allows 60 anonymous checks per hour). **Open site** opens the live page; entries also have a **View live** link.
 
@@ -282,26 +285,26 @@ Open `https://piktech-consult.github.io/stepin-hq.github.io/admin/` and click **
 1. **Main page → Main page (all sections) → Top of page (hero)**.
 2. The headline has three parts: **Title: first part** ("Immersive"), **Title: highlighted part** ("VR Walkthroughs", shown in blue) and **Title: last part** ("for Real Estate & Design").
 3. Edit them on the English side and the Bulgarian side; the preview updates as you type.
-4. Click **Save**, then **Publish → Publish now**. The pill in the bottom-left shows when the live site is updated (about 2 minutes).
+4. Click **Save**, set **Status → Ready**, then **Publish → Publish now** and confirm. The pill in the bottom-left shows when the live site is updated (about 2 minutes).
 
 #### Example 2: Turn on the "Watch the Experience" video button
 
 1. **Main page → Top of page (hero)**.
 2. Tick **Video: show the "Watch" button** and paste the YouTube link (`youtube.com/watch?v=…`, `youtu.be/…` or a bare video ID). Both are shared by the two languages.
-3. Check the button text on both sides, then Save and Publish.
+3. Check the button text on both sides, then Save, set to Ready and Publish.
 
 #### Example 3: Replace an Industries photo
 
 1. **Main page → Industries → Industries → Interior Designers**.
 2. **Photo → Choose different image → Upload**: a JPG, PNG or WebP of any size (iPhone HEIC photos must be exported as JPG first).
 3. Update **Photo description** so it describes the new photo.
-4. Set the same photo on the Bulgarian side (photos in lists are per language), then Save and Publish.
+4. Set the same photo on the Bulgarian side (photos in lists are per language), then Save, set to Ready and Publish.
 
 #### Example 4: Add a partner brand to the Gallery
 
 1. **Gallery page → Brands → Brands → Add brand** (on both sides).
 2. Fill in **Brand name** and **Text**, and upload a **Logo** (optional; a transparent PNG about 200×100 works best).
-3. Save and Publish.
+3. Save, set to Ready and Publish.
 
 #### Example 5: Mark a feature as "Coming soon"
 
@@ -329,7 +332,7 @@ By default the CMS always commits to GitHub, even from `localhost`. To try schem
 1. Temporarily add `local_backend: true` at the top level of `public/admin/config.yml` (do not commit it).
 2. In one terminal, at the repo root: `npx decap-server` (listens on port 8081). In another: `npm run dev`.
 3. Open `http://localhost:4321/stepin-hq.github.io/admin/` **on the same machine** (local mode only works on `localhost`) and click **Login**. No GitHub account is involved.
-4. **Save/Publish** now writes straight to your working tree instead of committing: uploads land in `src/assets/images/`, text changes in `src/i18n/`. Decap may also reorder the keys in the JSON file it saves.
+4. **Publish** now writes straight to your working tree instead of committing: uploads land in `src/assets/images/`, text changes in `src/i18n/`. Drafts (and the Workflow tab) are not available in local mode, and Decap may reorder the keys in the JSON file it saves.
 
 To throw a test away afterwards:
 
@@ -365,7 +368,7 @@ Example: add an optional `note` line under the Contact CTA subtitle.
 
 ## Contact forms and lead capture
 
-Both "Request a Demo" (main page) and "Request a Session" (gallery) open `ContactModal.astro`. It POSTs `name`, `email` and `message` to `https://api.web3forms.com/submit`. Web3Forms then emails the submission to the address linked to the access key.
+Both "Request a Demo" (main page) and "Request a Session" (gallery) open `ContactModal.astro`. It POSTs `name`, `email`, `message` and, on the main page, `project` (the "What are you working on?" choice) to `https://api.web3forms.com/submit`, and on success sends a `generate_lead` event to Google Tag Manager. Web3Forms then emails the submission to the address linked to the access key.
 
 | Form | Component | Web3Forms access key |
 | ---- | --------- | -------------------- |
@@ -400,7 +403,7 @@ One-time repo setting: **Settings → Pages → Source = GitHub Actions**.
 
 To redeploy without a code change, go to **Actions → Deploy to GitHub Pages → Run workflow**.
 
-To roll back bad content, revert the commit (`git revert <sha>` and push). CMS edits are ordinary commits, so they show in `git log` with the editor's GitHub identity.
+To roll back bad content, revert the commit (`git revert <sha>` and push). Each published CMS draft lands on `main` as one squashed commit, so it shows in `git log` like any other change.
 
 ### Using a custom domain (e.g. one bought at GoDaddy)
 
@@ -458,7 +461,8 @@ Transfer it (Settings → General → Transfer ownership), set **Settings → Pa
 | CMS OAuth proxy | `public/admin/config.yml` (`backend.base_url`, `auth_endpoint`) | Cloudflare Worker, managed outside this repo |
 | CMS media folder | `public/admin/config.yml` **and** `src/pages/admin/index.astro` | Files in `src/assets/images`; fields store `/images/<file>`, resolved by `src/lib/cmsImage.ts` |
 | CMS fields | `src/pages/admin/index.astro` | `mainFields`, `galleryFields`, built with the `text`/`longText`/`image`/`section` helpers |
-| CMS thumbnail source | `src/pages/admin/index.astro` (`fixImagePreviews`) | `REPO`, `BRANCH`, `MEDIA_FOLDER`; update if the repo is renamed or the CMS branch changes |
+| CMS repo constants | `src/pages/admin/index.astro` (`REPO`, `BRANCH`, `MEDIA_FOLDER` at the top of the script) | Used for image thumbnails, the preview pane and the live-status pill; update if the repo is renamed or the CMS branch changes |
+| CMS languages and drafts | `src/pages/admin/index.astro` (`i18n`, `publish_mode`) and `public/admin/config.yml` (`squash_merges`) | Side-by-side `en`/`bg`; drafts via the editorial workflow |
 | Image sizes | `Workflow.astro`, `GalleryPage.astro` | `widths` / `sizes` on `<Image>` and `getImage()` |
 | Decap version | `src/pages/admin/index.astro` | `decap-cms@3.18.0` from unpkg (pinned; bump deliberately and test the CMS) |
 | Form keys | `ContactCTA.astro`, `GalleryPage.astro` | `accessKey` prop |
@@ -483,12 +487,12 @@ const features = t.features.items.map((item, i) => ({ ...item, icon: icons[i] })
 
 1. Add the SVG to `src/assets/`.
 2. Import it in the component and append it to `icons` at the position matching the new item.
-3. Add the item (via the CMS or JSON) in **both** languages, in the same order.
+3. Add the item to **both** halves of the JSON, in the same order. The CMS locks these lists (no add/remove/reorder), so this is a developer change.
 
 ### Add a new CMS-editable image
 
 1. **Schema:** add `image('My image', 'my_image')` (shared by both languages) to the right section in `mainFields` or `galleryFields`; inside a list use `listImage(...)`.
-2. **Content:** add `"my_image": "/images/<file>"` to both language files, and put the file in `src/assets/images/`.
+2. **Content:** add `"my_image": "/images/<file>"` to both halves (`en` and `bg`) of `main.json` or `gallery.json`, and put the file in `src/assets/images/`.
 3. **Render:** never use the value as a URL. Resolve it and let Astro size it:
 
    ```astro
@@ -507,6 +511,7 @@ const features = t.features.items.map((item, i) => ({ ...item, icon: icons[i] })
 4. Create `src/pages/de/index.astro` and `src/pages/de/gallery.astro` (copy from `bg/`).
 5. `Header.astro` / `GalleryHeader.astro`: add the language switcher entry (flag, label, link).
 6. `src/pages/admin/index.astro`: add `'de'` to `i18n.locales`.
+7. `src/layouts/BaseLayout.astro`: the `hreflang` links, `og:locale` and default description/preview image only know `en` and `bg`; extend them (and add `public/og/og-de.png`).
 
 ### Add a new page section
 
@@ -529,8 +534,8 @@ Moving to Astro 5 is a major upgrade. Read the Astro migration guide first; `Vie
 
 ## Known issues and gotchas
 
-- **Icons are matched by position.** Adding a 7th feature (or a 4th card/step) in the CMS gives it no icon (a broken `<img>`). Reordering items in the CMS does **not** move their icons.
-- **Languages are independent CMS entries.** Lists (features, audiences, brands, ...) must be kept in the same order and length by hand.
+- **Icons are matched by position.** The CMS therefore locks the Features, What is STEPIN? and How it works lists. When editing the JSON by hand, a 7th feature (or a 4th card/step) gets no icon (a broken `<img>`), and reordering items does **not** move their icons.
+- **Lists are per language.** The CMS shows both languages side by side, but each list (industries, services, brands, ...) is stored separately for `en` and `bg`: keep them in the same order and length, and set list photos in both.
 - **CMS saves drop unknown keys.** See [Adding a new editable field](#adding-a-new-editable-field-developer-workflow).
 - **Render CMS images through `cmsImage()`.** CMS image values look like `/images/foo.jpg`, but no file is served at that URL. See [Images](#images) and [Add a new CMS-editable image](#add-a-new-cms-editable-image).
 - **A bad upload stops the deploy.** Deleting an image that a page still uses, or uploading an unsupported format such as HEIC, fails the build. The live site stays on the previous version; fix the content (or revert the commit) to deploy again.
