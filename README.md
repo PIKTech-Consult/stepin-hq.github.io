@@ -17,12 +17,13 @@ Live URL: `https://piktech-consult.github.io/stepin-hq.github.io/`
 2. [Local development](#local-development)
 3. [Repository layout](#repository-layout)
 4. [How the site works](#how-the-site-works)
-5. [Content manager (CMS)](#content-manager-cms)
-6. [Contact forms and lead capture](#contact-forms-and-lead-capture)
-7. [Deployment](#deployment)
-8. [Configuration reference](#configuration-reference)
-9. [Maintenance recipes](#maintenance-recipes)
-10. [Known issues and gotchas](#known-issues-and-gotchas)
+5. [Analytics (Google Tag Manager)](#analytics-google-tag-manager)
+6. [Content manager (CMS)](#content-manager-cms)
+7. [Contact forms and lead capture](#contact-forms-and-lead-capture)
+8. [Deployment](#deployment)
+9. [Configuration reference](#configuration-reference)
+10. [Maintenance recipes](#maintenance-recipes)
+11. [Known issues and gotchas](#known-issues-and-gotchas)
 
 ---
 
@@ -187,6 +188,26 @@ The hidden state only applies under `html.reveal-on`, which an inline script set
 Pages pass `title`, `description` and optionally `image` to `BaseLayout`. The main pages use the branded images in `public/og/` (`og-en.png`, `og-bg.png`, 1200×630). The gallery pages use their hero photo and its CMS description, so they update when the content does. All URLs are built from `site` + `base` in `astro.config.mjs`.
 
 To check a preview after deploying, paste the URL into [LinkedIn Post Inspector](https://www.linkedin.com/post-inspector/) or [opengraph.xyz](https://www.opengraph.xyz/). LinkedIn and WhatsApp cache previews, so the inspector also refreshes them.
+
+---
+
+## Analytics (Google Tag Manager)
+
+The site loads the marketing team's Google Tag Manager container. Everything that runs through it (Google Analytics, ads tracking, the cookie banner) is configured **in their GTM dashboard**, not in this repo.
+
+- **Container ID:** `GTM_ID` in [src/site.config.ts](src/site.config.ts). Set it to `''` to switch GTM off.
+- **Where:** the snippet is the first thing in `<head>` of every page that uses `BaseLayout` (main, gallery, 404). The CMS admin page doesn't load it.
+- **Built site only:** it is left out of `npm run dev`, so local testing doesn't reach their statistics. `npm run preview` does include it.
+- **Events the site sends** (via `window.dataLayer`):
+
+  | Event | When | Data |
+  | ----- | ---- | ---- |
+  | (GTM's own page view) | first page load | — |
+  | `virtual_page_view` | every page change without a reload (View Transitions: language switch, gallery link) | `page_location`, `page_path`, `page_title` |
+  | `generate_lead` | a contact form was sent successfully | `form_id` (`main-contact-modal` or the gallery modal), `project_type` (dropdown choice, main page only) |
+
+  No names, emails or messages are sent to GTM.
+- **For the marketing team:** count page views with a page-view trigger **plus** a "Custom Event = `virtual_page_view`" trigger (or GTM's "History Change" trigger), otherwise in-site navigation is missed. Use "Custom Event = `generate_lead`" for conversions. Consent (the cookie banner) is set up inside the container.
 
 ---
 
@@ -413,6 +434,7 @@ GitHub Pages works with a domain from any registrar (GoDaddy included).
 | Form keys | `ContactCTA.astro`, `GalleryPage.astro` | `accessKey` prop |
 | Brand colours / fonts / breakpoints | `tailwind.config.mjs` | Custom `xs: 390px`, `xl: 1440px`, `2xl: 1920px` |
 | Google Fonts | `src/layouts/BaseLayout.astro` | |
+| Google Tag Manager | `src/site.config.ts` (`GTM_ID`) | Container owned by the marketing team; `''` turns it off |
 | Site URL / repo move | `astro.config.mjs`, `public/admin/config.yml`, `src/pages/admin/index.astro` | See [Moving to another GitHub account or a custom domain](#moving-to-another-github-account-or-a-custom-domain) |
 | Page descriptions, link-preview images | page files (`description`, `image` props); defaults in `src/layouts/BaseLayout.astro` | Main-page preview images in `public/og/` |
 

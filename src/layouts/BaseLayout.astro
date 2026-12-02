@@ -3,6 +3,7 @@ import '../styles/global.css';
 import { ViewTransitions } from 'astro:transitions';
 import ScrollReveal from '../components/ScrollReveal.astro';
 import CardGlow from '../components/CardGlow.astro';
+import { GTM_ID } from '../site.config';
 
 interface Props {
   title: string;
@@ -46,11 +47,24 @@ const canonical = new URL(pathname, Astro.site).href;
 const pagePath = pathname.slice(BASE.length).replace(/^\/bg\//, '/');
 const altUrls = { en: abs(pagePath), bg: abs('/bg' + pagePath) };
 const ogImage = abs(image);
+// Google Tag Manager: built site only, so local testing doesn't reach marketing's statistics
+const gtmId = import.meta.env.PROD ? GTM_ID : '';
 ---
 
 <!doctype html>
 <html lang={locale}>
   <head>
+    {gtmId && (
+      <>
+        <!-- Google Tag Manager (container owned by the marketing team; see src/site.config.ts) -->
+        <script is:inline async src={`https://www.googletagmanager.com/gtm.js?id=${gtmId}`}></script>
+        <script is:inline>
+          window.dataLayer = window.dataLayer || [];
+          function gtag(){dataLayer.push(arguments);}
+          gtag('js', new Date());
+        </script>
+      </>
+    )}
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <meta name="color-scheme" content="dark" />
@@ -145,6 +159,24 @@ const ogImage = abs(image);
   >
     <slot />
     <ScrollReveal />
+    {gtmId && (
+      <script is:inline>
+        // The site switches pages without full reloads (View Transitions), so tell GTM
+        // about each page change. The first page load is counted by GTM itself.
+        (function () {
+          var first = true;
+          document.addEventListener('astro:page-load', function () {
+            if (first) { first = false; return; }
+            (window.dataLayer = window.dataLayer || []).push({
+              event: 'virtual_page_view',
+              page_location: location.href,
+              page_path: location.pathname,
+              page_title: document.title,
+            });
+          });
+        })();
+      </script>
+    )}
     <CardGlow />
   </body>
 </html>
