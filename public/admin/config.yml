@@ -4,6 +4,7 @@ backend:
   branch: main
   base_url: https://stepin-landing-page-decap-proxy.misty-cloud-ad25.workers.dev
   auth_endpoint: /auth
+  squash_merges: true
 
 locale: en
 media_folder: src/assets/images

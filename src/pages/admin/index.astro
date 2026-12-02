@@ -1,5 +1,7 @@
 ---
-// CMS admin — plain HTML, no Astro layouts or i18n
+// CMS admin — plain HTML, no Astro layouts or i18n.
+// Content: src/i18n/main.json and gallery.json, each { "en": {...}, "bg": {...} }.
+// The backend (GitHub repo, login proxy) is in public/admin/config.yml.
 export const prerender = true;
 ---
 <!doctype html>
@@ -9,35 +11,56 @@ export const prerender = true;
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <meta name="robots" content="noindex" />
     <title>STEPIN — Content Manager</title>
+    <style>
+      /* "Is it live yet?" pill, bottom-left of the CMS */
+      #stepin-deploy {
+        position: fixed; left: 16px; bottom: 16px; z-index: 9999;
+        display: flex; align-items: center; gap: 8px;
+        padding: 8px 14px; border-radius: 999px;
+        background: #fff; color: #313d3e; box-shadow: 0 4px 16px rgba(0,0,0,.15);
+        font: 500 13px/1.2 -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+      }
+      #stepin-deploy[hidden] { display: none; }
+      #stepin-deploy .dot { width: 9px; height: 9px; border-radius: 50%; background: #aaa; flex: none; }
+      #stepin-deploy[data-state="live"] .dot { background: #22a06b; }
+      #stepin-deploy[data-state="building"] .dot { background: #e2a400; animation: stepinPulse 1s infinite alternate; }
+      #stepin-deploy[data-state="failed"] .dot { background: #d6334a; }
+      #stepin-deploy a { color: #3a69c7; text-decoration: none; margin-left: 4px; }
+      @keyframes stepinPulse { to { opacity: .3; } }
+    </style>
   </head>
   <body>
+    <div id="stepin-deploy" data-state="unknown" hidden>
+      <span class="dot"></span><span class="text">Checking the live site…</span>
+      <a class="open" target="_blank" rel="noopener">Open site ↗</a>
+    </div>
+
     <script is:inline>
       window.CMS_MANUAL_INIT = true;
 
-      // Fix image previews in the editor. Image fields store "/images/<file>" (the
-      // public_folder), and Decap uses that value as the preview URL. Nothing is served
-      // there: the site lives under a base path and the originals are in
-      // src/assets/images/ (the build only publishes optimised copies). Point previews at
-      // the original file instead: the dev server when running locally (covers uncommitted
-      // uploads with `npx decap-server`), otherwise the file on GitHub, which is available
-      // as soon as the CMS commits it. Requires the repository to stay public.
+      var REPO = 'PIKTech-Consult/stepin-hq.github.io';
+      var BRANCH = 'main';
+      var MEDIA_FOLDER = 'src/assets/images/';
+      var isLocal = location.hostname === 'localhost' || location.hostname === '127.0.0.1';
+      var SITE_URL = location.origin + location.pathname.replace(/admin\/.*$/, '');
+
+      // Image fields store "/images/<file>" (the public_folder). Nothing is served there:
+      // the originals live in src/assets/images/ and the build only publishes optimised
+      // copies. Show the original file instead: from the dev server when running locally,
+      // otherwise from GitHub (available as soon as the CMS commits it; needs a public repo).
+      var IMAGE_BASE = isLocal
+        ? SITE_URL + MEDIA_FOLDER
+        : 'https://raw.githubusercontent.com/' + REPO + '/' + BRANCH + '/' + MEDIA_FOLDER;
+      function imageUrl(value) {
+        if (!value) return '';
+        var name = String(value).split('/').pop();
+        return IMAGE_BASE + name;
+      }
       (function fixImagePreviews() {
-        var REPO = 'PIKTech-Consult/stepin-hq.github.io';
-        var BRANCH = 'main';
-        var MEDIA_FOLDER = 'src/assets/images/';
         var wrongPrefix = location.origin + '/images/';
-        var isLocal = location.hostname === 'localhost' || location.hostname === '127.0.0.1';
-        var base = location.pathname.replace(/admin\/.*$/, '');
-        var rightPrefix = isLocal
-          ? location.origin + base + MEDIA_FOLDER
-          : 'https://raw.githubusercontent.com/' + REPO + '/' + BRANCH + '/' + MEDIA_FOLDER;
-
         function fix(img) {
-          if (img.src && img.src.indexOf(wrongPrefix) === 0) {
-            img.src = rightPrefix + img.src.slice(wrongPrefix.length);
-          }
+          if (img.src && img.src.indexOf(wrongPrefix) === 0) img.src = IMAGE_BASE + img.src.slice(wrongPrefix.length);
         }
-
         new MutationObserver(function (mutations) {
           mutations.forEach(function (m) {
             if (m.type === 'attributes') return fix(m.target);
@@ -47,271 +70,342 @@ export const prerender = true;
               if (node.querySelectorAll) node.querySelectorAll('img').forEach(fix);
             });
           });
-        }).observe(document.documentElement, {
-          subtree: true, childList: true, attributes: true, attributeFilter: ['src'],
-        });
+        }).observe(document.documentElement, { subtree: true, childList: true, attributes: true, attributeFilter: ['src'] });
       })();
-      // Shown under every image field. The build only converts these formats; anything
-      // else (e.g. HEIC photos from iPhones) makes the deploy fail.
+
+      // ── "Is it live yet?" pill: latest GitHub Pages deploy of the main branch ────────
+      (function deployStatus() {
+        var el = document.getElementById('stepin-deploy');
+        el.querySelector('.open').href = SITE_URL;
+        var text = el.querySelector('.text');
+        el.hidden = false;
+        if (isLocal) { // local editing writes to the files on this computer and doesn't deploy
+          text.textContent = 'Local mode: saving writes to the files on this computer';
+          return;
+        }
+        function ago(iso) {
+          var min = Math.round((Date.now() - new Date(iso).getTime()) / 60000);
+          if (min < 1) return 'just now';
+          if (min < 60) return min + ' min ago';
+          var h = Math.round(min / 60);
+          return h < 24 ? h + ' h ago' : Math.round(h / 24) + ' d ago';
+        }
+        function check() {
+          if (document.hidden) return;
+          fetch('https://api.github.com/repos/' + REPO + '/actions/runs?branch=' + BRANCH + '&per_page=1')
+            .then(function (r) { return r.ok ? r.json() : Promise.reject(r.status); })
+            .then(function (d) {
+              var run = d.workflow_runs && d.workflow_runs[0];
+              if (!run) return;
+              if (run.status !== 'completed') {
+                el.dataset.state = 'building';
+                text.textContent = 'Publishing to the live site… (about 2 min)';
+              } else if (run.conclusion === 'success') {
+                el.dataset.state = 'live';
+                text.textContent = 'Live site up to date · updated ' + ago(run.updated_at);
+              } else {
+                el.dataset.state = 'failed';
+                text.textContent = 'Last update did not go live: tell the developer';
+              }
+            })
+            .catch(function () { el.dataset.state = 'unknown'; text.textContent = 'Live site status unavailable'; });
+        }
+        check();
+        setInterval(check, 60000); // GitHub allows 60 unauthenticated checks per hour
+        document.addEventListener('visibilitychange', check);
+      })();
+
+      // ── Field helpers ────────────────────────────────────────────────────────────────
+      // English and Bulgarian are edited side by side. Text is translated per language
+      // ("i18n: true"); settings and single images are shared ("duplicate"). Lists are
+      // per language as a whole (Decap can't share fields inside a list).
       var IMAGE_HINT = 'JPG, PNG or WebP. Any size: the website resizes it automatically. '
         + 'iPhone photos in HEIC format must be exported as JPG first.';
+      function text(label, name, hint) { return { label: label, name: name, widget: 'string', i18n: true, hint: hint }; }
+      function longText(label, name, hint) { return { label: label, name: name, widget: 'text', i18n: true, hint: hint }; }
+      function optionalText(label, name, hint) { return { label: label, name: name, widget: 'string', i18n: true, required: false, hint: hint }; }
+      function image(label, name, hint) { return { label: label, name: name, widget: 'image', i18n: 'duplicate', hint: hint || IMAGE_HINT }; }
+      function listImage(label, name, required) { return { label: label, name: name, widget: 'image', required: required !== false, hint: IMAGE_HINT + ' Set it in both languages.' }; }
+      function section(label, name, fields, summary, hint) { return { label: label, name: name, widget: 'object', i18n: true, collapsed: true, summary: summary, hint: hint, fields: fields }; }
+      // Lists whose items are matched to fixed icons by position: no adding, removing or reordering.
+      function fixedList(label, name, singular, summaryField, fields, hint) {
+        return { label: label, name: name, widget: 'list', i18n: true, label_singular: singular,
+          summary: '{{fields.' + summaryField + '}}', collapsed: true,
+          allow_add: false, allow_remove: false, allow_reorder: false, hint: hint, fields: fields };
+      }
+      function editableList(label, name, singular, summaryField, fields, hint) {
+        return { label: label, name: name, widget: 'list', i18n: true, label_singular: singular,
+          summary: '{{fields.' + summaryField + '}}', collapsed: true, hint: hint, fields: fields };
+      }
+      var LABEL_HINT = 'Small grey label above the section title.';
+      var ICON_HINT = 'Each item has its own fixed icon, so items can\'t be added, removed or reordered here. Ask the developer for changes to the list.';
 
-      const contentFields = [
-        {
-          label: 'Hero', name: 'hero', widget: 'object',
-          fields: [
-            { label: 'Badge text', name: 'badge', widget: 'string' },
-            { label: 'Title — start', name: 'title_start', widget: 'string' },
-            { label: 'Title — highlight (blue gradient)', name: 'title_highlight', widget: 'string' },
-            { label: 'Title — end', name: 'title_end', widget: 'string' },
-            { label: 'Subtitle', name: 'subtitle', widget: 'text' },
-            { label: 'CTA — Request Demo button', name: 'cta_demo', widget: 'string' },
-            { label: 'CTA — Watch Video button label', name: 'cta_video', widget: 'string' },
-            { label: 'Show video button', name: 'video_enabled', widget: 'boolean', default: false, required: false },
-            { label: 'YouTube video URL', name: 'video_url', widget: 'string', required: false, hint: 'Paste the full YouTube URL, e.g. https://www.youtube.com/watch?v=abc123' },
-          ]
-        },
-        {
-          label: 'Industries — closing statement (over the blueprint drawing)', name: 'statement', widget: 'object',
-          fields: [
-            { label: 'Statement', name: 'title', widget: 'string' },
-            { label: 'Supporting line', name: 'body', widget: 'text' },
-          ]
-        },
-        {
-          label: 'Features', name: 'features', widget: 'object',
-          fields: [
-            { label: 'Badge text', name: 'badge', widget: 'string' },
-            { label: 'Title', name: 'title', widget: 'string' },
-            {
-              label: 'Feature items', name: 'items', widget: 'list',
-              fields: [
-                { label: 'Title', name: 'title', widget: 'string' },
-                { label: 'Body', name: 'body', widget: 'text' },
-                { label: 'Coming Soon label (leave blank to hide)', name: 'coming_soon_label', widget: 'string', required: false },
-              ]
-            },
-          ]
-        },
-        {
-          label: 'Workflow — Built for your workflow', name: 'workflow', widget: 'object',
-          fields: [
-            { label: 'Badge text', name: 'badge', widget: 'string' },
-            { label: 'Title', name: 'title', widget: 'string' },
-            { label: 'Subtitle', name: 'subtitle', widget: 'text' },
-            {
-              label: 'Audiences', name: 'audiences', widget: 'list',
-              fields: [
-                { label: 'Heading', name: 'heading', widget: 'string' },
-                { label: 'Body', name: 'body', widget: 'text' },
-                { label: 'Photo', name: 'image', widget: 'image', hint: IMAGE_HINT },
-                { label: 'Image alt text', name: 'image_alt', widget: 'string' },
-              ]
-            },
-          ]
-        },
-        {
-          label: 'What is STEPIN?', name: 'what_is_stepin', widget: 'object',
-          fields: [
-            { label: 'Badge text', name: 'badge', widget: 'string' },
-            { label: 'Title', name: 'title', widget: 'string' },
-            { label: 'Description', name: 'description', widget: 'text' },
-            {
-              label: 'Cards', name: 'cards', widget: 'list',
-              fields: [
-                { label: 'Title', name: 'title', widget: 'string' },
-                { label: 'Body', name: 'body', widget: 'text' },
-              ]
-            },
-          ]
-        },
-        {
-          label: 'Gallery Header', name: 'gallery_header', widget: 'object',
-          fields: [
-            { label: 'Gallery wordmark', name: 'gallery_label', widget: 'string' },
-            { label: 'Back to main site link', name: 'back_to_main', widget: 'string' },
-            { label: 'Request Session button', name: 'request_session', widget: 'string' },
-          ]
-        },
-        {
-          label: 'Header', name: 'header', widget: 'object',
-          fields: [
-            { label: 'Nav — Application', name: 'nav_application', widget: 'string' },
-            { label: 'Nav — Industries', name: 'nav_industries', widget: 'string' },
-            { label: 'Nav — Features', name: 'nav_features', widget: 'string' },
-            { label: 'Nav — How it works', name: 'nav_how_it_works', widget: 'string' },
-            { label: 'Nav — Gallery button', name: 'nav_gallery', widget: 'string' },
-            { label: 'Request a Demo button', name: 'request_demo', widget: 'string' },
-          ]
-        },
-        {
-          label: 'Footer', name: 'footer', widget: 'object',
-          fields: [
-            { label: 'Brand tagline', name: 'tagline', widget: 'text' },
-            { label: 'Copyright line', name: 'copyright', widget: 'string' },
-            { label: 'Navigation heading', name: 'nav_heading', widget: 'string' },
-            { label: 'Nav — Home', name: 'nav_home', widget: 'string' },
-            { label: 'Nav — Application', name: 'nav_application', widget: 'string' },
-            { label: 'Nav — Industries', name: 'nav_industries', widget: 'string' },
-            { label: 'Nav — Features', name: 'nav_features', widget: 'string' },
-            { label: 'Nav — How it Works', name: 'nav_how_it_works', widget: 'string' },
-            { label: 'Nav — Gallery', name: 'nav_gallery', widget: 'string' },
-            { label: 'Gallery footer — Back to main site', name: 'back_to_main', widget: 'string' },
-          ]
-        },
-        {
-          label: 'How it Works', name: 'how_it_works', widget: 'object',
-          fields: [
-            { label: 'Title', name: 'title', widget: 'string' },
-            { label: 'Subtitle', name: 'subtitle', widget: 'text' },
-            {
-              label: 'Steps', name: 'steps', widget: 'list',
-              fields: [
-                { label: 'Number', name: 'number', widget: 'string' },
-                { label: 'Title', name: 'title', widget: 'string' },
-                { label: 'Body', name: 'body', widget: 'text' },
-                { label: 'Icon alt text', name: 'icon_alt', widget: 'string' },
-              ]
-            },
-          ]
-        },
-        {
-          label: 'Contact CTA', name: 'contact_cta', widget: 'object',
-          fields: [
-            { label: 'Section title', name: 'title', widget: 'string' },
-            { label: 'Section subtitle', name: 'subtitle', widget: 'text' },
-            { label: 'CTA button', name: 'cta', widget: 'string' },
-            { label: 'Modal title', name: 'modal_title', widget: 'string' },
-            { label: 'Modal subtitle', name: 'modal_subtitle', widget: 'string' },
-            { label: 'Name field placeholder', name: 'name_placeholder', widget: 'string' },
-            { label: 'Email field placeholder', name: 'email_placeholder', widget: 'string' },
-            { label: 'Message field placeholder', name: 'message_placeholder', widget: 'string' },
-            { label: 'Submit button label', name: 'submit_label', widget: 'string' },
-            { label: 'Success message', name: 'success_message', widget: 'string' },
-            { label: 'Project type question', name: 'project_label', widget: 'string' },
-            { label: 'Project type options', name: 'project_options', widget: 'list', hint: 'One choice per item, shown as a dropdown in the form.' },
-          ]
-        },
+      // ── Main page, in the same order as on the page ─────────────────────────────────
+      var mainFields = [
+        section('Top menu', 'header', [
+          text('Menu: Application', 'nav_application'),
+          text('Menu: Industries', 'nav_industries'),
+          text('Menu: Features', 'nav_features'),
+          text('Menu: How it works', 'nav_how_it_works'),
+          text('Menu: Gallery button', 'nav_gallery'),
+          text('Request a Demo button', 'request_demo'),
+        ], '{{fields.nav_application}} · {{fields.nav_industries}} · {{fields.nav_features}} · {{fields.nav_how_it_works}}'),
+        section('Top of page (hero)', 'hero', [
+          text('Small label above the title', 'badge'),
+          text('Title: first part', 'title_start', 'Shown in white.'),
+          text('Title: highlighted part', 'title_highlight', 'Shown in brand blue.'),
+          text('Title: last part', 'title_end', 'Starts on a new line on larger screens.'),
+          longText('Text under the title', 'subtitle'),
+          text('Request a Demo button', 'cta_demo'),
+          { label: 'Video: show the "Watch" button', name: 'video_enabled', widget: 'boolean', default: false, required: false, i18n: 'duplicate' },
+          text('Video: "Watch" button text', 'cta_video'),
+          { label: 'Video: YouTube link', name: 'video_url', widget: 'string', required: false, i18n: 'duplicate', hint: 'The full YouTube link, e.g. https://www.youtube.com/watch?v=abc123. Shared by both languages.' },
+        ], '{{fields.title_start}} {{fields.title_highlight}} {{fields.title_end}}'),
+        section('What is STEPIN? (menu: Application)', 'what_is_stepin', [
+          text('Small label', 'badge', LABEL_HINT),
+          text('Title', 'title'),
+          longText('Text', 'description'),
+          fixedList('Cards', 'cards', 'card', 'title', [text('Title', 'title'), longText('Text', 'body')], ICON_HINT),
+        ], '{{fields.title}}'),
+        section('Industries', 'workflow', [
+          text('Small label', 'badge', LABEL_HINT),
+          text('Title', 'title'),
+          longText('Text under the title', 'subtitle'),
+          editableList('Industries', 'audiences', 'industry', 'heading', [
+            text('Name', 'heading'),
+            longText('Text', 'body'),
+            listImage('Photo', 'image'),
+            text('Photo description (for screen readers)', 'image_alt'),
+          ], 'The page is laid out for three industries. Photos are set per language: when you change one, change it in both.'),
+        ], '{{fields.title}}'),
+        section('Industries: closing statement', 'statement', [
+          text('Statement', 'title', 'The big line over the blueprint drawing.'),
+          longText('Text under it', 'body'),
+        ], '{{fields.title}}'),
+        section('Features', 'features', [
+          text('Small label', 'badge', LABEL_HINT),
+          text('Title', 'title'),
+          fixedList('Features', 'items', 'feature', 'title', [
+            text('Title', 'title'),
+            longText('Text', 'body'),
+            optionalText('"Coming soon" note', 'coming_soon_label', 'Leave empty to hide.'),
+          ], ICON_HINT),
+        ], '{{fields.title}}'),
+        section('How it works', 'how_it_works', [
+          text('Title', 'title'),
+          longText('Text under the title', 'subtitle'),
+          fixedList('Steps', 'steps', 'step', 'title', [
+            text('Number', 'number', 'For example "1."'),
+            text('Title', 'title'),
+            longText('Text', 'body'),
+            text('Icon description (for screen readers)', 'icon_alt'),
+          ], ICON_HINT),
+        ], '{{fields.title}}'),
+        section('Contact section and demo form', 'contact_cta', [
+          text('Title', 'title'),
+          longText('Text', 'subtitle'),
+          text('Button', 'cta'),
+          text('Form: title', 'modal_title'),
+          text('Form: text under the title', 'modal_subtitle'),
+          text('Form: "name" placeholder', 'name_placeholder'),
+          text('Form: "email" placeholder', 'email_placeholder'),
+          text('Form: project question', 'project_label'),
+          { label: 'Form: project choices', name: 'project_options', widget: 'list', i18n: true, hint: 'One choice per line, shown as a dropdown.' },
+          text('Form: "message" placeholder', 'message_placeholder'),
+          text('Form: send button', 'submit_label'),
+          text('Form: thank-you message', 'success_message'),
+        ], '{{fields.title}}'),
+        section('Footer', 'footer', [
+          longText('Short text under the logo', 'tagline'),
+          text('Copyright line', 'copyright'),
+          text('Links heading', 'nav_heading'),
+          text('Link: Home', 'nav_home'),
+          text('Link: Application', 'nav_application'),
+          text('Link: Industries', 'nav_industries'),
+          text('Link: Features', 'nav_features'),
+          text('Link: How it works', 'nav_how_it_works'),
+          text('Link: Gallery', 'nav_gallery'),
+        ], '{{fields.copyright}}'),
       ];
 
-      const galleryFields = [
-        { label: 'Browser tab title', name: 'page_title', widget: 'string' },
-        {
-          label: 'Hero', name: 'hero', widget: 'object',
-          fields: [
-            { label: 'Title', name: 'title', widget: 'string' },
-            { label: 'Body', name: 'body', widget: 'text' },
-            { label: 'Primary CTA button', name: 'cta_primary', widget: 'string' },
-            { label: 'Secondary CTA button', name: 'cta_secondary', widget: 'string' },
-            { label: 'Hero image', name: 'hero_image', widget: 'image', hint: IMAGE_HINT },
-            { label: 'Watermark text', name: 'watermark', widget: 'string' },
-          ]
-        },
-        {
-          label: 'Services section', name: 'services', widget: 'object',
-          fields: [
-            { label: 'Section title', name: 'title', widget: 'string' },
-            {
-              label: 'Service items', name: 'items', widget: 'list',
-              fields: [
-                { label: 'Title', name: 'title', widget: 'string' },
-                { label: 'Description', name: 'desc', widget: 'text' },
-                { label: 'Photo', name: 'image', widget: 'image', hint: IMAGE_HINT },
-              ]
-            },
-          ]
-        },
-        {
-          label: 'Brands section', name: 'brands', widget: 'object',
-          fields: [
-            { label: 'Section title', name: 'title', widget: 'string' },
-            { label: 'Section subtitle', name: 'subtitle', widget: 'text' },
-            {
-              label: 'Brand items', name: 'items', widget: 'list',
-              fields: [
-                { label: 'Brand name', name: 'name', widget: 'string' },
-                { label: 'Description', name: 'desc', widget: 'text' },
-                { label: 'Logo image', name: 'logo', widget: 'image', required: false, hint: IMAGE_HINT },
-              ]
-            },
-          ]
-        },
-        {
-          label: 'Reserve Session CTA', name: 'reserve_cta', widget: 'object',
-          fields: [
-            { label: 'Title', name: 'title', widget: 'string' },
-            { label: 'Body', name: 'body', widget: 'text' },
-            { label: 'CTA button', name: 'cta', widget: 'string' },
-          ]
-        },
-        {
-          label: 'Contact modal', name: 'contact_modal', widget: 'object',
-          fields: [
-            { label: 'Modal title', name: 'title', widget: 'string' },
-            { label: 'Modal subtitle', name: 'subtitle', widget: 'string' },
-            { label: 'Name placeholder', name: 'name_placeholder', widget: 'string' },
-            { label: 'Email placeholder', name: 'email_placeholder', widget: 'string' },
-            { label: 'Message placeholder', name: 'message_placeholder', widget: 'string' },
-            { label: 'Submit button', name: 'submit_label', widget: 'string' },
-            { label: 'Success message', name: 'success_message', widget: 'string' },
-          ]
-        },
+      // ── Gallery page ─────────────────────────────────────────────────────────────────
+      var galleryFields = [
+        text('Browser tab title', 'page_title'),
+        section('Top menu', 'header', [
+          text('Word next to the logo', 'gallery_label', 'For example GALLERY.'),
+          text('"Back to main site" link', 'back_to_main'),
+          text('Request a Session button', 'request_session'),
+        ], 'STEPIN {{fields.gallery_label}} · {{fields.request_session}}'),
+        section('Top of page (hero)', 'hero', [
+          text('Title', 'title'),
+          longText('Text', 'body'),
+          text('Main button', 'cta_primary'),
+          text('Second button', 'cta_secondary'),
+          image('Photo (desktop, shown in the headset shape)', 'hero_image', IMAGE_HINT + ' Shared by both languages.'),
+          text('Large background word', 'watermark'),
+        ], '{{fields.title}}'),
+        section('Our services', 'services', [
+          text('Title', 'title'),
+          editableList('Services', 'items', 'service', 'title', [
+            text('Title', 'title'),
+            longText('Text', 'desc'),
+            listImage('Photo', 'image'),
+          ], 'Photos are set per language: when you change one, change it in both.'),
+        ], '{{fields.title}}'),
+        section('Brands', 'brands', [
+          text('Title', 'title'),
+          longText('Text under the title', 'subtitle'),
+          editableList('Brands', 'items', 'brand', 'name', [
+            text('Brand name', 'name'),
+            longText('Text', 'desc'),
+            listImage('Logo', 'logo', false),
+          ], 'Logos are set per language: when you change one, change it in both. A transparent PNG about 200×100 works best.'),
+        ], '{{fields.title}}'),
+        section('Reserve a session (bottom section)', 'reserve_cta', [
+          text('Title', 'title'),
+          longText('Text', 'body'),
+          text('Button', 'cta'),
+        ], '{{fields.title}}'),
+        section('Session request form', 'contact_modal', [
+          text('Title', 'title'),
+          text('Text under the title', 'subtitle'),
+          text('"Name" placeholder', 'name_placeholder'),
+          text('"Email" placeholder', 'email_placeholder'),
+          text('"Message" placeholder', 'message_placeholder'),
+          text('Send button', 'submit_label'),
+          text('Thank-you message', 'success_message'),
+        ], '{{fields.title}}'),
+        text('Footer: "Back to main site" link', 'footer_back_to_main'),
       ];
+
+      var HOW_TO = 'English and Bulgarian are side by side. Saving creates a draft: publish it from '
+        + 'the Workflow tab (or with the Publish button) and the live site updates about 2 minutes later.';
 
       var s = document.createElement('script');
-      s.src = 'https://unpkg.com/decap-cms@^3.0.0/dist/decap-cms.js';
-      s.onload = function () { CMS.init({
-        config: {
-          locale: 'en',
-          media_folder: 'src/assets/images',
-          public_folder: '/images',
-          collections: [
-            {
-              name: 'content',
-              label: 'Main Page',
-              editor: { preview: false },
-              files: [
-                {
-                  name: 'en',
-                  label: 'English (EN)',
-                  file: 'src/i18n/en.json',
-                  format: 'json',
-                  fields: contentFields,
-                },
-                {
-                  name: 'bg',
-                  label: 'Bulgarian (BG)',
-                  file: 'src/i18n/bg.json',
-                  format: 'json',
-                  fields: contentFields,
-                },
-              ],
-            },
-            {
-              name: 'gallery',
-              label: 'Gallery',
-              editor: { preview: false },
-              files: [
-                {
-                  name: 'en',
-                  label: 'English (EN)',
-                  file: 'src/i18n/en.gallery.json',
-                  format: 'json',
-                  fields: galleryFields,
-                },
-                {
-                  name: 'bg',
-                  label: 'Bulgarian (BG)',
-                  file: 'src/i18n/bg.gallery.json',
-                  format: 'json',
-                  fields: galleryFields,
-                },
-              ],
-            },
-          ],
-        },
-      }); };
+      s.src = 'https://unpkg.com/decap-cms@3.18.0/dist/decap-cms.js';
+      s.onload = function () {
+        CMS.init({
+          config: {
+            locale: 'en',
+            site_url: SITE_URL,
+            display_url: SITE_URL,
+            media_folder: 'src/assets/images',
+            public_folder: '/images',
+            publish_mode: 'editorial_workflow',
+            i18n: { structure: 'single_file', locales: ['en', 'bg'], default_locale: 'en' },
+            collections: [
+              {
+                name: 'main',
+                label: 'Main page',
+                description: HOW_TO,
+                i18n: true,
+                files: [
+                  { name: 'main', label: 'Main page (all sections)', file: 'src/i18n/main.json', format: 'json', i18n: true, preview_path: '', fields: mainFields },
+                ],
+              },
+              {
+                name: 'gallery',
+                label: 'Gallery page',
+                description: HOW_TO,
+                i18n: true,
+                files: [
+                  { name: 'gallery', label: 'Gallery page (all sections)', file: 'src/i18n/gallery.json', format: 'json', i18n: true, preview_path: 'gallery/', fields: galleryFields },
+                ],
+              },
+            ],
+          },
+        });
+        registerPreviews();
+      };
       document.head.appendChild(s);
+
+      // ── Preview pane: a simplified version of each page, updated as you type ─────────
+      function registerPreviews() {
+        var h = window.h;
+        CMS.registerPreviewStyle('https://fonts.googleapis.com/css2?family=Onest:wght@300;400;600;700&family=Cormorant+Garamond:wght@400&display=swap');
+        CMS.registerPreviewStyle([
+          'body{margin:0;font-family:Onest,sans-serif}',
+          '.pv{padding:28px 24px;line-height:1.5}',
+          '.pv-dark{background:#242424;color:#EDEDED}.pv-light{background:#FEFAEF;color:#2e251f}',
+          '.pv-note{font-size:12px;opacity:.6;margin:0 0 20px}',
+          '.pv-sec{padding:28px 0;border-top:1px solid rgba(127,127,127,.25)}',
+          '.pv-nav{display:flex;flex-wrap:wrap;gap:14px;font-size:13px;opacity:.85}',
+          '.pv-badge{display:inline-block;font-size:11px;letter-spacing:.5px;padding:4px 10px;border-radius:10px;background:#333438;color:#cdd4e4;margin-bottom:10px}',
+          '.pv-light .pv-badge{background:#eae4d6;color:#474339}',
+          '.pv h1{font-size:34px;line-height:1.1;margin:0 0 12px}.pv h2{font-size:24px;margin:0 0 10px}.pv h3{font-size:16px;margin:0 0 6px}',
+          '.pv-blue{color:#A2BCFF}.pv-muted{color:#CDD4E4}.pv-light .pv-muted{color:#817065}',
+          '.pv-btn{display:inline-block;margin-top:12px;padding:8px 18px;border-radius:999px;background:#fff;color:#141414;font-size:13px}',
+          '.pv-light .pv-btn{background:#FFD366}',
+          '.pv-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:12px;margin-top:14px}',
+          '.pv-card{background:#313336;padding:14px;font-size:13px}.pv-light .pv-card{background:#faf9ee}',
+          '.pv-card img{width:100%;aspect-ratio:4/3;object-fit:cover;margin-bottom:8px;display:block}',
+          '.pv-serif{font-family:"Cormorant Garamond",serif;font-weight:400}',
+        ].join(''), { raw: true });
+
+        function get(entry, path) {
+          var v = entry.getIn(['data'].concat(path));
+          return v && v.toJS ? v.toJS() : v;
+        }
+        function cards(items, render) { return h('div', { className: 'pv-grid' }, (items || []).map(render)); }
+
+        var MainPreview = createClass({
+          render: function () {
+            var e = this.props.entry, d = function (p) { return get(e, p) || {}; };
+            var hd = d(['header']), hero = d(['hero']), what = d(['what_is_stepin']), ind = d(['workflow']),
+                st = d(['statement']), feat = d(['features']), how = d(['how_it_works']), c = d(['contact_cta']), f = d(['footer']);
+            return h('div', { className: 'pv pv-dark' },
+              h('p', { className: 'pv-note' }, 'Simplified preview: shows the texts, not the exact design.'),
+              h('div', { className: 'pv-nav' }, [hd.nav_application, hd.nav_industries, hd.nav_features, hd.nav_how_it_works, hd.nav_gallery, hd.request_demo].filter(Boolean).map(function (t, i) { return h('span', { key: i }, t); })),
+              h('div', { className: 'pv-sec' },
+                hero.badge && h('div', { className: 'pv-badge' }, hero.badge),
+                h('h1', null, hero.title_start, ' ', h('span', { className: 'pv-blue' }, hero.title_highlight), ' ', hero.title_end),
+                h('p', { className: 'pv-muted' }, hero.subtitle),
+                h('span', { className: 'pv-btn' }, hero.cta_demo)),
+              h('div', { className: 'pv-sec' },
+                what.badge && h('div', { className: 'pv-badge' }, what.badge),
+                h('h2', null, what.title), h('p', { className: 'pv-muted' }, what.description),
+                cards(what.cards, function (x, i) { return h('div', { className: 'pv-card', key: i }, h('h3', null, x.title), x.body); })),
+              h('div', { className: 'pv-sec' },
+                ind.badge && h('div', { className: 'pv-badge' }, ind.badge),
+                h('h2', null, ind.title), h('p', { className: 'pv-muted' }, ind.subtitle),
+                cards(ind.audiences, function (x, i) { return h('div', { className: 'pv-card', key: i }, x.image && h('img', { src: imageUrl(x.image), alt: '' }), h('h3', { className: 'pv-blue' }, x.heading), x.body); }),
+                h('div', { style: { textAlign: 'center', marginTop: '28px' } }, h('h2', null, st.title), h('p', { className: 'pv-muted' }, st.body))),
+              h('div', { className: 'pv-sec' },
+                feat.badge && h('div', { className: 'pv-badge' }, feat.badge),
+                h('h2', null, feat.title),
+                cards(feat.items, function (x, i) { return h('div', { className: 'pv-card', key: i }, h('h3', { className: 'pv-blue' }, x.title, x.coming_soon_label ? ' ' + x.coming_soon_label : ''), x.body); })),
+              h('div', { className: 'pv-sec' },
+                h('h2', null, how.title), h('p', { className: 'pv-muted' }, how.subtitle),
+                cards(how.steps, function (x, i) { return h('div', { className: 'pv-card', key: i }, h('h3', null, x.number, ' ', x.title), x.body); })),
+              h('div', { className: 'pv-sec' },
+                h('h2', null, c.title), h('p', { className: 'pv-muted' }, c.subtitle), h('span', { className: 'pv-btn' }, c.cta),
+                h('p', { className: 'pv-muted', style: { fontSize: '12px', marginTop: '14px' } }, 'Form: ', [c.modal_title, c.name_placeholder, c.email_placeholder, c.project_label + ' (' + (c.project_options || []).join(' / ') + ')', c.message_placeholder, c.submit_label].join(' · '))),
+              h('div', { className: 'pv-sec pv-muted', style: { fontSize: '13px' } }, h('p', null, f.tagline), h('p', null, f.copyright)));
+          },
+        });
+
+        var GalleryPreview = createClass({
+          render: function () {
+            var e = this.props.entry, d = function (p) { return get(e, p) || {}; };
+            var hd = d(['header']), hero = d(['hero']), sv = d(['services']), br = d(['brands']), rc = d(['reserve_cta']);
+            return h('div', { className: 'pv pv-light' },
+              h('p', { className: 'pv-note' }, 'Simplified preview: shows the texts, not the exact design.'),
+              h('div', { className: 'pv-nav' }, ['STEPIN ' + (hd.gallery_label || ''), hd.back_to_main, hd.request_session].filter(Boolean).map(function (t, i) { return h('span', { key: i }, t); })),
+              h('div', { className: 'pv-sec' },
+                h('h1', { className: 'pv-serif' }, hero.title), h('p', { className: 'pv-muted' }, hero.body),
+                h('span', { className: 'pv-btn' }, hero.cta_primary), ' ', h('span', { className: 'pv-btn', style: { background: 'transparent', border: '1px solid currentColor' } }, hero.cta_secondary),
+                hero.hero_image && h('img', { src: imageUrl(hero.hero_image), alt: '', style: { width: '100%', maxWidth: '420px', marginTop: '16px', display: 'block' } })),
+              h('div', { className: 'pv-sec' }, h('h2', { className: 'pv-serif' }, sv.title),
+                cards(sv.items, function (x, i) { return h('div', { className: 'pv-card', key: i }, x.image && h('img', { src: imageUrl(x.image), alt: '' }), h('h3', null, x.title), x.desc); })),
+              h('div', { className: 'pv-sec' }, h('h2', { className: 'pv-serif' }, br.title), h('p', { className: 'pv-muted' }, br.subtitle),
+                cards(br.items, function (x, i) { return h('div', { className: 'pv-card', key: i }, x.logo && h('img', { src: imageUrl(x.logo), alt: '', style: { objectFit: 'contain', aspectRatio: '2/1' } }), h('h3', null, x.name), x.desc); })),
+              h('div', { className: 'pv-sec' }, h('h2', { className: 'pv-serif' }, rc.title), h('p', { className: 'pv-muted' }, rc.body), h('span', { className: 'pv-btn' }, rc.cta)));
+          },
+        });
+
+        CMS.registerPreviewTemplate('main', MainPreview);
+        CMS.registerPreviewTemplate('gallery', GalleryPreview);
+      }
     </script>
   </body>
 </html>
