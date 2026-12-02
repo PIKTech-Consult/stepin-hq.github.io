@@ -85,8 +85,8 @@ src/
     bg/gallery.astro           BG gallery
     admin/index.astro          CMS admin page; holds the CMS field schema
   i18n/
-    en.json / bg.json          main page content (CMS-editable)
-    en.gallery.json / bg.gallery.json   gallery content (CMS-editable)
+    main.json                  main page copy, { "en": {...}, "bg": {...} } (CMS-editable)
+    gallery.json               gallery copy, same shape (CMS-editable)
     index.ts                   useTranslations(locale) helper
   components/                  one component per page section, plus modals
     IntroAnimation.astro       main-page intro, shared by EN and BG
@@ -115,8 +115,9 @@ src/i18n/*.json  ──►  useTranslations(locale)  ──►  section componen
 ```
 
 - Each section component (`Hero`, `Features`, `Workflow`, ...) reads `Astro.currentLocale` and calls `useTranslations()` from [src/i18n/index.ts](src/i18n/index.ts).
-- `useTranslations()` returns the base JSON (`en.json` or `bg.json`) with the gallery JSON merged in under `.gallery`.
-- TypeScript types are inferred from the **English** files (`typeof en`). The Bulgarian files must have the **same shape**. A missing key in `bg.json` renders as `undefined` without any build error.
+- `useTranslations()` returns the page copy for the locale (`main.json` → `en` or `bg`) with the gallery copy merged in under `.gallery`.
+- Each file holds both languages (`{ "en": {...}, "bg": {...} }`), the shape the CMS needs to edit them side by side.
+- TypeScript types are inferred from the **English** half. The Bulgarian half must have the **same shape**; a missing key renders as `undefined` without any build error.
 
 ### Routing and i18n
 
@@ -213,7 +214,7 @@ The site loads the marketing team's Google Tag Manager container. Everything tha
 
 ## Content manager (CMS)
 
-The repo ships with **Decap CMS**, a Git-based content manager. It edits the JSON files in `src/i18n/` and uploads images to `src/assets/images/`. Every save is a **Git commit to `main`**, and that commit triggers a redeploy.
+The repo ships with **Decap CMS**, a Git-based content manager. It edits `src/i18n/main.json` and `gallery.json` and uploads images to `src/assets/images/`. English and Bulgarian are edited **side by side**. Saving creates a **draft** (a branch and pull request); **publishing** merges it into `main`, which redeploys the site in about 2 minutes.
 
 > It is a content management system, not a customer-relationship tool. Leads from the contact forms do not go to the CMS. They are emailed through Web3Forms ([see below](#contact-forms-and-lead-capture)).
 
@@ -231,8 +232,8 @@ Browser ─► /stepin-hq.github.io/admin/            (src/pages/admin/index.ast
    https://stepin-landing-page-decap-proxy.misty-cloud-ad25.workers.dev/auth
               │  exchanges the GitHub OAuth code for a token
               ▼
-   GitHub API ─► commits to PIKTech-Consult/stepin-hq.github.io @ main
-              │
+   GitHub API ─► Save: draft branch cms/<collection>/<entry> + pull request
+              │   Publish: squash-merges the pull request into main
               ▼
    GitHub Actions deploy (~1–2 min) ─► live site updated
 ```
@@ -241,8 +242,8 @@ The configuration is split across two files:
 
 | File | Holds |
 | ---- | ----- |
-| [public/admin/config.yml](public/admin/config.yml) | Backend: GitHub repo, branch, OAuth proxy URL, media folders |
-| [src/pages/admin/index.astro](src/pages/admin/index.astro) | Collections and **field schema** (`contentFields`, `galleryFields`), passed to `CMS.init()` |
+| [public/admin/config.yml](public/admin/config.yml) | Backend: GitHub repo, branch, OAuth proxy URL, squash merges, media folders |
+| [src/pages/admin/index.astro](src/pages/admin/index.astro) | Collections, **field schema** (`mainFields`, `galleryFields`), i18n and drafts settings, the preview pane and the live-site status pill, passed to `CMS.init()` |
 
 The OAuth proxy (Cloudflare Worker) **is not in this repository**. It is deployed separately on the Cloudflare account `misty-cloud-ad25` and holds the GitHub OAuth App client ID/secret.
 
@@ -254,17 +255,21 @@ Anyone with **write access** to `PIKTech-Consult/stepin-hq.github.io` on GitHub.
 
 | Collection | Entry | File |
 | ---------- | ----- | ---- |
-| **Main Page** | English (EN) | `src/i18n/en.json` |
-|               | Bulgarian (BG) | `src/i18n/bg.json` |
-| **Gallery**   | English (EN) | `src/i18n/en.gallery.json` |
-|               | Bulgarian (BG) | `src/i18n/bg.gallery.json` |
+| **Main page** | Main page (all sections) | `src/i18n/main.json` |
+| **Gallery page** | Gallery page (all sections) | `src/i18n/gallery.json` |
 
-**Main Page** sections: Hero, Header (navigation labels), Features, Workflow (audiences), What is STEPIN?, Gallery Header, Footer, How it Works, Contact CTA.
-**Gallery** sections: Browser tab title, Hero, Services, Brands, Reserve Session CTA, Contact modal.
+Sections are listed in page order and start collapsed. **Main page:** Top menu, Top of page (hero), What is STEPIN?, Industries, Industries: closing statement, Features, How it works, Contact section and demo form, Footer. **Gallery page:** Browser tab title, Top menu, Top of page, Our services, Brands, Reserve a session, Session request form, footer link.
 
-Live preview is turned off (`editor: { preview: false }`). Check changes on the live site after the deploy finishes.
+**How editing works**
 
-**Image thumbnails in the editor.** Decap uses the stored value (`/images/<file>`) as the thumbnail URL, which does not exist on this site. A small script at the top of `src/pages/admin/index.astro` rewrites those thumbnails to the original file: the dev server's `src/assets/images/` when running on `localhost`, otherwise `raw.githubusercontent.com` on `main` (so a new upload shows as soon as it is saved, without waiting for a deploy). This needs the repository to stay **public**.
+- **Side by side.** The editor shows English on the left and Bulgarian on the right. Texts are per language. Single images and settings (the gallery hero photo, the video switch and link) are shared and only edited on the English side.
+- **Lists are per language.** Decap can't share fields inside a list, so photos in lists (Industries, Our services, Brands) must be set in both languages.
+- **Fixed lists.** What is STEPIN? cards, Features and How it works steps are matched to icons by position, so the CMS doesn't allow adding, removing or reordering them.
+- **Drafts.** Saving keeps a draft; the **Workflow** tab lists drafts as Drafts → In review → Ready. **Publish** puts it live.
+- **Preview.** The right-hand pane shows a simplified version of the page (texts and photos, not the exact design), updated as you type.
+- **Is it live?** A pill in the bottom-left corner shows the latest deploy of `main` from the GitHub API: "Publishing… (about 2 min)", "Live site up to date · updated 3 min ago", or a failure. It checks once a minute (GitHub allows 60 anonymous checks per hour). **Open site** opens the live page; entries also have a **View live** link.
+
+**Image thumbnails in the editor.** Decap uses the stored value (`/images/<file>`) as the thumbnail URL, which does not exist on this site. A small script at the top of `src/pages/admin/index.astro` rewrites those thumbnails, and the preview pane's images, to the original file: the dev server's `src/assets/images/` when running on `localhost`, otherwise `raw.githubusercontent.com` on `main`. This needs the repository to stay **public**. Images uploaded in a draft only appear once published.
 
 Every image field shows a hint: JPG, PNG or WebP, any size.
 
@@ -274,45 +279,39 @@ Open `https://piktech-consult.github.io/stepin-hq.github.io/admin/` and click **
 
 #### Example 1: Change the hero headline
 
-1. **Main Page → English (EN) → Hero**.
-2. The headline has three parts: `Title — start` ("Immersive"), `Title — highlight (blue gradient)` ("VR Walkthroughs") and `Title — end` ("for Real Estate & Design"). Only the middle part gets the blue gradient.
-3. Edit the parts and click **Publish → Publish now**.
-4. Repeat in **Bulgarian (BG)**. The languages are separate entries and are **not** synced.
-5. Wait 1–2 minutes for the GitHub Actions deploy, then hard-refresh the site.
+1. **Main page → Main page (all sections) → Top of page (hero)**.
+2. The headline has three parts: **Title: first part** ("Immersive"), **Title: highlighted part** ("VR Walkthroughs", shown in blue) and **Title: last part** ("for Real Estate & Design").
+3. Edit them on the English side and the Bulgarian side; the preview updates as you type.
+4. Click **Save**, then **Publish → Publish now**. The pill in the bottom-left shows when the live site is updated (about 2 minutes).
 
 #### Example 2: Turn on the "Watch the Experience" video button
 
-1. **Main Page → English (EN) → Hero**.
-2. Tick **Show video button**.
-3. Paste a YouTube link into **YouTube video URL**, for example `https://www.youtube.com/watch?v=abc123`. `youtu.be/abc123` links and a bare video ID also work.
-4. Publish. The button opens the video in a modal (`VideoModal.astro`).
-5. Do the same in BG if the button should show on the Bulgarian page.
+1. **Main page → Top of page (hero)**.
+2. Tick **Video: show the "Watch" button** and paste the YouTube link (`youtube.com/watch?v=…`, `youtu.be/…` or a bare video ID). Both are shared by the two languages.
+3. Check the button text on both sides, then Save and Publish.
 
-#### Example 3: Replace a photo in "Built for your workflow"
+#### Example 3: Replace an Industries photo
 
-1. **Main Page → English (EN) → Workflow → Audiences → Interior Designers**.
-2. Click **Photo → Choose different image → Upload** and pick a JPG, PNG or WebP. Full-size photos are fine; iPhone HEIC photos must be exported as JPG first.
-3. Update **Image alt text** so it describes the new photo.
-4. Publish. The file is committed to `src/assets/images/` and the field stores `/images/<file>.jpg`. The build turns it into resized WebP versions, so uploading a large original is fine.
-5. The image field is separate for each language, so set the same image in BG.
+1. **Main page → Industries → Industries → Interior Designers**.
+2. **Photo → Choose different image → Upload**: a JPG, PNG or WebP of any size (iPhone HEIC photos must be exported as JPG first).
+3. Update **Photo description** so it describes the new photo.
+4. Set the same photo on the Bulgarian side (photos in lists are per language), then Save and Publish.
 
 #### Example 4: Add a partner brand to the Gallery
 
-1. **Gallery → English (EN) → Brands section → Brand items → Add brand items**.
-2. Fill in **Brand name** and **Description**, and upload a **Logo image** (optional; a transparent PNG/JPG about 200×100 works best).
-3. Drag to reorder if needed, then Publish.
-4. Add the same brand under **Gallery → Bulgarian (BG)** with translated text.
+1. **Gallery page → Brands → Brands → Add brand** (on both sides).
+2. Fill in **Brand name** and **Text**, and upload a **Logo** (optional; a transparent PNG about 200×100 works best).
+3. Save and Publish.
 
-#### Example 5: Mark a feature as "Coming Soon"
+#### Example 5: Mark a feature as "Coming soon"
 
-1. **Main Page → English (EN) → Features → Feature items → (item)**.
-2. Enter `(Coming Soon)` in **Coming Soon label**. Leave it blank to hide the label.
-3. Publish, and repeat in BG (e.g. `(Очаквайте скоро)`).
+1. **Main page → Features → Features → (feature)**.
+2. Enter `(Coming Soon)` / `(Очаквайте скоро)` in **"Coming soon" note**. Leave it empty to hide it.
 
 #### Example 6: Edit contact form wording
 
-- Main page form: **Main Page → Contact CTA** (modal title, placeholders, submit label, success message).
-- Gallery form: **Gallery → Contact modal**.
+- Main page form: **Main page → Contact section and demo form** (fields starting with "Form:").
+- Gallery form: **Gallery page → Session request form**.
 
 #### What the CMS cannot change
 
@@ -330,7 +329,7 @@ By default the CMS always commits to GitHub, even from `localhost`. To try schem
 1. Temporarily add `local_backend: true` at the top level of `public/admin/config.yml` (do not commit it).
 2. In one terminal, at the repo root: `npx decap-server` (listens on port 8081). In another: `npm run dev`.
 3. Open `http://localhost:4321/stepin-hq.github.io/admin/` **on the same machine** (local mode only works on `localhost`) and click **Login**. No GitHub account is involved.
-4. **Publish** now writes straight to your working tree instead of committing: uploads land in `src/assets/images/`, text changes in `src/i18n/`. Decap may also reorder the keys in the JSON file it saves.
+4. **Save/Publish** now writes straight to your working tree instead of committing: uploads land in `src/assets/images/`, text changes in `src/i18n/`. Decap may also reorder the keys in the JSON file it saves.
 
 To throw a test away afterwards:
 
@@ -344,25 +343,23 @@ git clean -f src/assets/images/   # delete them
 
 Example: add an optional `note` line under the Contact CTA subtitle.
 
-1. **Content.** Add the key to **both** `src/i18n/en.json` and `src/i18n/bg.json`:
+1. **Content.** Add the key under **both** languages in `src/i18n/main.json`:
    ```json
-   "contact_cta": {
-     "title": "...",
-     "note": "Replies within one business day."
-   }
+   { "en": { "contact_cta": { "note": "Replies within one business day." } },
+     "bg": { "contact_cta": { "note": "Отговаряме до един работен ден." } } }
    ```
-2. **Schema.** In [src/pages/admin/index.astro](src/pages/admin/index.astro), add the field to the `contact_cta` object in `contentFields`:
+2. **Schema.** In [src/pages/admin/index.astro](src/pages/admin/index.astro), add the field to the `contact_cta` section in `mainFields` with the helpers there (`text`, `longText`, `optionalText`, `image`, …), which set the side-by-side translation flags:
    ```js
-   { label: 'Small note under subtitle', name: 'note', widget: 'string', required: false },
+   optionalText('Small note under the text', 'note'),
    ```
-   Use `galleryFields` for gallery content. The same field list serves both the EN and BG entries.
+   Use `galleryFields` for gallery content. Text fields need `i18n: true` (the helpers add it); a value both languages share uses `i18n: 'duplicate'`.
 3. **Render.** Use it in the component (`src/components/ContactCTA.astro`):
    ```astro
    {t.contact_cta.note && <p class="font-onest text-sm text-[#CDD4E4]">{t.contact_cta.note}</p>}
    ```
 4. Run `npm run dev`, check both `/` and `/bg/`, then commit.
 
-> Decap rewrites the JSON file on save and **drops keys that are not in the schema**. A key added to the JSON but not to `contentFields`/`galleryFields` disappears the next time someone saves that entry in the CMS.
+> Decap rewrites the JSON file on save and **drops keys that are not in the schema**. A key added to the JSON but not to `mainFields`/`galleryFields` disappears the next time someone saves that entry in the CMS.
 
 ---
 
@@ -427,10 +424,10 @@ GitHub Pages works with a domain from any registrar (GoDaddy included).
 | CMS repo / branch | `public/admin/config.yml` (`backend.repo`, `backend.branch`) | |
 | CMS OAuth proxy | `public/admin/config.yml` (`backend.base_url`, `auth_endpoint`) | Cloudflare Worker, managed outside this repo |
 | CMS media folder | `public/admin/config.yml` **and** `src/pages/admin/index.astro` | Files in `src/assets/images`; fields store `/images/<file>`, resolved by `src/lib/cmsImage.ts` |
-| CMS fields | `src/pages/admin/index.astro` | `contentFields`, `galleryFields`; image fields use the shared `IMAGE_HINT` |
+| CMS fields | `src/pages/admin/index.astro` | `mainFields`, `galleryFields`, built with the `text`/`longText`/`image`/`section` helpers |
 | CMS thumbnail source | `src/pages/admin/index.astro` (`fixImagePreviews`) | `REPO`, `BRANCH`, `MEDIA_FOLDER`; update if the repo is renamed or the CMS branch changes |
 | Image sizes | `Workflow.astro`, `GalleryPage.astro` | `widths` / `sizes` on `<Image>` and `getImage()` |
-| Decap version | `src/pages/admin/index.astro` | `decap-cms@^3.0.0` from unpkg (floating major) |
+| Decap version | `src/pages/admin/index.astro` | `decap-cms@3.18.0` from unpkg (pinned; bump deliberately and test the CMS) |
 | Form keys | `ContactCTA.astro`, `GalleryPage.astro` | `accessKey` prop |
 | Brand colours / fonts / breakpoints | `tailwind.config.mjs` | Custom `xs: 390px`, `xl: 1440px`, `2xl: 1920px` |
 | Google Fonts | `src/layouts/BaseLayout.astro` | |
@@ -457,7 +454,7 @@ const features = t.features.items.map((item, i) => ({ ...item, icon: icons[i] })
 
 ### Add a new CMS-editable image
 
-1. **Schema:** add `{ label: '...', name: 'my_image', widget: 'image', hint: IMAGE_HINT }` to the right object in `contentFields` or `galleryFields`.
+1. **Schema:** add `image('My image', 'my_image')` (shared by both languages) to the right section in `mainFields` or `galleryFields`; inside a list use `listImage(...)`.
 2. **Content:** add `"my_image": "/images/<file>"` to both language files, and put the file in `src/assets/images/`.
 3. **Render:** never use the value as a URL. Resolve it and let Astro size it:
 
@@ -472,17 +469,17 @@ const features = t.features.items.map((item, i) => ({ ...item, icon: icons[i] })
 ### Add a new language (e.g. German)
 
 1. `astro.config.mjs`: add `'de'` to `i18n.locales`.
-2. Create `src/i18n/de.json` and `src/i18n/de.gallery.json` (copy the EN files and translate).
-3. `src/i18n/index.ts`: import them and extend the `locale === ...` selection.
+2. Add a `"de": {...}` half to `src/i18n/main.json` and `gallery.json` (copy the `en` half and translate).
+3. `src/i18n/index.ts`: extend the locale selection.
 4. Create `src/pages/de/index.astro` and `src/pages/de/gallery.astro` (copy from `bg/`).
 5. `Header.astro` / `GalleryHeader.astro`: add the language switcher entry (flag, label, link).
-6. `src/pages/admin/index.astro`: add `de` file entries to both collections.
+6. `src/pages/admin/index.astro`: add `'de'` to `i18n.locales`.
 
 ### Add a new page section
 
 1. Create `src/components/MySection.astro` that uses `useTranslations(Astro.currentLocale ?? 'en')`.
-2. Add a `my_section` object to `en.json` and `bg.json`.
-3. Add a matching object field to `contentFields` in the admin page.
+2. Add a `my_section` object to both halves of `main.json`.
+3. Add a matching `section(...)` to `mainFields` in the admin page.
 4. Include `<MySection />` in **both** `src/pages/index.astro` and `src/pages/bg/index.astro`.
 
 ### Dependency updates
@@ -506,5 +503,6 @@ Moving to Astro 5 is a major upgrade. Read the Astro migration guide first; `Vie
 - **A bad upload stops the deploy.** Deleting an image that a page still uses, or uploading an unsupported format such as HEIC, fails the build. The live site stays on the previous version; fix the content (or revert the commit) to deploy again.
 - **Uploads stay in Git history forever.** Replaced or deleted images still count towards the repository size. Fine for hundreds of photos; consider an external media library (Decap supports Cloudinary) if it ever grows to thousands.
 - **CMS thumbnails depend on a public repo.** If the repository is made private, thumbnails in the editor break (uploads and the site keep working).
-- **Decap is loaded from a floating CDN version** (`decap-cms@^3.0.0`). A new 3.x release could change admin behaviour without any commit here. Pin an exact version if that becomes a problem.
+- **Decap is pinned** (`decap-cms@3.18.0` from unpkg). Upgrading is a deliberate change: bump the version and test the CMS locally first.
+- **Drafts are branches.** Each CMS draft is a `cms/...` branch with a pull request. Don't merge those pull requests on GitHub by hand; publish from the CMS, which also cleans up the branch.
 - **The OAuth proxy is a single point of failure for editing.** If the Cloudflare Worker or its GitHub OAuth App secret breaks, CMS login fails, but the public site is unaffected. Developers can always edit the JSON files directly.
