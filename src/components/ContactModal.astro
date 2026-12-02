@@ -427,6 +427,13 @@ const isDark = theme === 'dark';
         const data = await response.json();
 
         if (data.success) {
+          // Lead event for Google Tag Manager (no personal data, only which form and project type)
+          const project = (form.querySelector('select[name="project"]') as HTMLSelectElement | null)?.value || undefined;
+          ((window as any).dataLayer = (window as any).dataLayer || []).push({
+            event: 'generate_lead',
+            form_id: backdropEl.id,
+            project_type: project,
+          });
           if (statusEl) {
             statusEl.style.display = 'block';
             statusEl.style.color = '#4ade80';
