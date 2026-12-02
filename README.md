@@ -49,7 +49,7 @@ The repo has no test suite, linter or backend.
 
 ## Local development
 
-Requirements: **Node 20** (the version CI uses) and npm.
+Requirements: **Node 24** (the version CI uses; Node 22 also works) and npm.
 
 ```bash
 npm install        # install dependencies
@@ -395,7 +395,7 @@ To add a new form, render another `<ContactModal id="..." accessKey="..." title=
 
 [.github/workflows/deploy.yml](.github/workflows/deploy.yml) runs on every push to `main` (including CMS commits) and on manual dispatch:
 
-1. `npm ci` on Node 20
+1. `npm ci` on Node 24
 2. `npm run build` → `dist/`
 3. Upload and deploy to GitHub Pages
 
