@@ -402,16 +402,49 @@ To redeploy without a code change, go to **Actions → Deploy to GitHub Pages �
 
 To roll back bad content, revert the commit (`git revert <sha>` and push). CMS edits are ordinary commits, so they show in `git log` with the editor's GitHub identity.
 
-### Moving to another GitHub account or a custom domain
+### Using a custom domain (e.g. one bought at GoDaddy)
 
-GitHub Pages works with a domain from any registrar (GoDaddy included).
+GitHub Pages can serve the site on your own domain from any registrar, GoDaddy included. The repository stays where it is; only DNS, one GitHub setting and two lines of config change. Below, `example.com` stands for your domain.
 
-1. **Transfer the repo** (Settings → General → Transfer ownership), then in the new repo set **Settings → Pages → Source = GitHub Actions**.
-2. **Site URL and base path** in `astro.config.mjs`: `site: 'https://www.example.com'` and `base: '/'` for a custom domain (or `site: 'https://<account>.github.io'`, `base: '/<repo-name>'` without one). Everything else (links, images, link previews, canonical URLs, the 404 page) is derived from these.
-3. **CMS:** update the repo name in `public/admin/config.yml` (`backend.repo`) and in `src/pages/admin/index.astro` (`REPO` in `fixImagePreviews`). In the Cloudflare Worker that handles CMS login, allow the new site origin, and point the GitHub OAuth app's callback to it.
-4. **Custom domain:** in Settings → Pages, enter the domain and, once the certificate is issued, tick **Enforce HTTPS**. At the registrar (GoDaddy: Domain → DNS), add four `A` records for `@` → `185.199.108.153`, `185.199.109.153`, `185.199.110.153`, `185.199.111.153` (optionally the matching `AAAA` records `2606:50c0:8000::153` … `8003::153`), and a `CNAME` for `www` → `<account>.github.io`. Remove GoDaddy's default "Parked" record and any domain forwarding. Verify the domain under the account's Settings → Pages to stop others claiming it.
-5. **Web3Forms:** the access keys keep working; if the keys belong to the old owner, create new ones and update `accessKey` in `ContactCTA.astro` and `GalleryPage.astro`.
-6. After the switch, re-check link previews with LinkedIn Post Inspector (they cache the old URL).
+**1. DNS at GoDaddy** (My Products → the domain → **DNS**):
+
+| Type | Name | Value |
+| ---- | ---- | ----- |
+| A | `@` | `185.199.108.153` |
+| A | `@` | `185.199.109.153` |
+| A | `@` | `185.199.110.153` |
+| A | `@` | `185.199.111.153` |
+| CNAME | `www` | `piktech-consult.github.io` (the account's Pages address, without the repo name) |
+
+Optionally add the IPv6 `AAAA` records for `@`: `2606:50c0:8000::153`, `2606:50c0:8001::153`, `2606:50c0:8002::153`, `2606:50c0:8003::153`. **Delete** GoDaddy's default "Parked" `A` record and any domain forwarding, or they will conflict. With both `example.com` and `www` set up, GitHub redirects one to the other automatically.
+
+**2. Verify the domain (recommended).** In the **PIKTech-Consult organisation** settings → **Pages** → **Add a domain**, GitHub shows a `TXT` record; add it at GoDaddy and click Verify. This stops anyone else from using your domain on their own GitHub Pages site.
+
+**3. Point the site at the domain.** These two go together, because the site's internal links depend on the address:
+
+- **Repo → Settings → Pages → Custom domain:** enter `example.com` (or `www.example.com`, whichever should be the main address) and Save. GitHub checks DNS; that can take from minutes to a few hours.
+- **Merge a change to `astro.config.mjs`** right after:
+  ```js
+  site: 'https://example.com',
+  base: '/',
+  ```
+  Everything else (links, images, link previews, canonical URLs, the 404 page, the CMS) follows from these two values. Until this is deployed, the site on the new domain looks broken (it still asks for files under `/stepin-hq.github.io/`), so keep the gap short.
+
+No `CNAME` file is needed in the repo: the site is published by GitHub Actions, and GitHub ignores that file in that case.
+
+**4. HTTPS.** Once GitHub has issued the certificate (usually within an hour), tick **Enforce HTTPS** in Settings → Pages.
+
+**5. After the switch**
+
+- **Old address:** `piktech-consult.github.io/stepin-hq.github.io/…` redirects to the new domain automatically.
+- **CMS:** it moves to `https://example.com/admin/`. The repo name is unchanged, so `public/admin/config.yml` and `REPO` in the admin page stay as they are. If the Cloudflare Worker that handles CMS login only allows certain sites, add the new domain there (the Worker is outside this repo). The GitHub OAuth app's callback points to the Worker, so it doesn't change.
+- **Web3Forms:** if a domain restriction is set for the access keys in the Web3Forms dashboard, add the new domain.
+- **Google Tag Manager:** nothing to change in the code; tell the marketing team the new address (their analytics settings may list the site URL).
+- **Link previews:** LinkedIn and WhatsApp cache them; re-check with LinkedIn Post Inspector.
+
+### If the repository ever moves to another account
+
+Transfer it (Settings → General → Transfer ownership), set **Settings → Pages → Source = GitHub Actions** in the new place, and update the repo name in `public/admin/config.yml` (`backend.repo`) and `src/pages/admin/index.astro` (`REPO`). Without a custom domain, also change `site`/`base` to the new `https://<account>.github.io` and `/<repo-name>`. If the Web3Forms keys belong to the old owner, create new ones and update `accessKey` in `ContactCTA.astro` and `GalleryPage.astro`.
 
 ---
 
@@ -419,7 +452,7 @@ GitHub Pages works with a domain from any registrar (GoDaddy included).
 
 | Setting | Location | Notes |
 | ------- | -------- | ----- |
-| Site URL / base path | `astro.config.mjs` (`site`, `base`) | Change both if moving to a custom domain (set `base: '/'` for a root domain and add `public/CNAME`) |
+| Site URL / base path | `astro.config.mjs` (`site`, `base`) | For a custom domain: `site: 'https://example.com'`, `base: '/'`. See [Using a custom domain](#using-a-custom-domain-eg-one-bought-at-godaddy) |
 | Locales | `astro.config.mjs` (`i18n.locales`) | `['en', 'bg']`, default `en` |
 | CMS repo / branch | `public/admin/config.yml` (`backend.repo`, `backend.branch`) | |
 | CMS OAuth proxy | `public/admin/config.yml` (`backend.base_url`, `auth_endpoint`) | Cloudflare Worker, managed outside this repo |
@@ -432,7 +465,7 @@ GitHub Pages works with a domain from any registrar (GoDaddy included).
 | Brand colours / fonts / breakpoints | `tailwind.config.mjs` | Custom `xs: 390px`, `xl: 1440px`, `2xl: 1920px` |
 | Google Fonts | `src/layouts/BaseLayout.astro` | |
 | Google Tag Manager | `src/site.config.ts` (`GTM_ID`) | Container owned by the marketing team; `''` turns it off |
-| Site URL / repo move | `astro.config.mjs`, `public/admin/config.yml`, `src/pages/admin/index.astro` | See [Moving to another GitHub account or a custom domain](#moving-to-another-github-account-or-a-custom-domain) |
+| Repo name (only if the repo moves) | `public/admin/config.yml`, `src/pages/admin/index.astro` | See [If the repository ever moves](#if-the-repository-ever-moves-to-another-account) |
 | Page descriptions, link-preview images | page files (`description`, `image` props); defaults in `src/layouts/BaseLayout.astro` | Main-page preview images in `public/og/` |
 
 ---
