@@ -7,7 +7,7 @@ Marketing website for **STEPIN**, a B2B platform for immersive VR walkthroughs a
 
 Both parts come in **English** and **Bulgarian**. Non-developers edit all copy and images through a built-in **content manager (Decap CMS)** at `/admin/`.
 
-Live URL: `https://piktech-consult.github.io/stepin-hq.github.io/`
+Live URL: `https://step-in.io/` (the old `piktech-consult.github.io/stepin-hq.github.io/` address redirects there)
 
 ---
 
@@ -53,12 +53,11 @@ Requirements: **Node 24** (the version CI uses; Node 22 also works) and npm.
 
 ```bash
 npm install        # install dependencies
-npm run dev        # dev server at http://localhost:4321/stepin-hq.github.io/
+npm run dev        # dev server at http://localhost:4321/
 npm run build      # production build into dist/
 npm run preview    # serve the dist/ build locally
 ```
 
-> The site is served under the base path `/stepin-hq.github.io`, so `http://localhost:4321/` on its own returns 404. Use the full path.
 
 To type-check `.astro` files (optional, not installed by default):
 
@@ -126,7 +125,7 @@ src/i18n/*.json  ──►  useTranslations(locale)  ──►  section componen
 
 Configured in [astro.config.mjs](astro.config.mjs):
 
-- `base: '/stepin-hq.github.io'`: every internal URL must include the base path. Components do this with `getRelativeLocaleUrl()` from `astro:i18n` for links. Images handled by Astro (`<Image>`, `getImage()`) get the base path automatically.
+- `base: '/'`: the site is served from the root of `step-in.io`. Internal URLs should still go through the base path, so a future change of address stays a one-line edit. Components do this with `getRelativeLocaleUrl()` from `astro:i18n` for links. Images handled by Astro (`<Image>`, `getImage()`) get the base path automatically.
 - `prefixDefaultLocale: false`: English lives at `/`, Bulgarian at `/bg/`.
 - Each locale has its own page file in `src/pages/` and `src/pages/bg/`.
 
@@ -145,7 +144,7 @@ GitHub Actions build
       │  cmsImage("/images/<file>.jpg") → src/assets/images/<file>.jpg
       │  <Image> / getImage() → resized WebP copies with srcset
       ▼
-GitHub Pages serves only the copies: /stepin-hq.github.io/_astro/<file>.<hash>.webp
+GitHub Pages serves only the copies: /_astro/<file>.<hash>.webp
 ```
 
 - **Originals live in the repo**, in `src/assets/images/`. The site never serves them. Only images that the content references get WebP copies.
@@ -224,7 +223,7 @@ The repo ships with **Decap CMS**, a Git-based content manager. It edits `src/i1
 ### Architecture
 
 ```text
-Browser ─► /stepin-hq.github.io/admin/            (src/pages/admin/index.astro)
+Browser ─► /admin/                               (src/pages/admin/index.astro)
               │  loads decap-cms.js from unpkg, CMS.init({ collections })
               │  merges public/admin/config.yml (backend settings)
               ▼
@@ -278,7 +277,7 @@ Every image field shows a hint: JPG, PNG or WebP, any size.
 
 ### Using the CMS: examples
 
-Open `https://piktech-consult.github.io/stepin-hq.github.io/admin/` and click **Login with GitHub**.
+Open `https://step-in.io/admin/` and click **Login with GitHub**.
 
 #### Example 1: Change the hero headline
 
@@ -331,7 +330,7 @@ By default the CMS always commits to GitHub, even from `localhost`. To try schem
 
 1. Temporarily add `local_backend: true` at the top level of `public/admin/config.yml` (do not commit it).
 2. In one terminal, at the repo root: `npx decap-server` (listens on port 8081). In another: `npm run dev`.
-3. Open `http://localhost:4321/stepin-hq.github.io/admin/` **on the same machine** (local mode only works on `localhost`) and click **Login**. No GitHub account is involved.
+3. Open `http://localhost:4321/admin/` **on the same machine** (local mode only works on `localhost`) and click **Login**. No GitHub account is involved.
 4. **Publish** now writes straight to your working tree instead of committing: uploads land in `src/assets/images/`, text changes in `src/i18n/`. Drafts (and the Workflow tab) are not available in local mode, and Decap may reorder the keys in the JSON file it saves.
 
 To throw a test away afterwards:
@@ -406,6 +405,8 @@ To redeploy without a code change, go to **Actions → Deploy to GitHub Pages �
 To roll back bad content, revert the commit (`git revert <sha>` and push). Each published CMS draft lands on `main` as one squashed commit, so it shows in `git log` like any other change.
 
 ### Using a custom domain (e.g. one bought at GoDaddy)
+
+The live site uses **`step-in.io`** (apex as the main address, `www` redirects to it). The steps below are how it was set up, and what to repeat for another domain.
 
 GitHub Pages can serve the site on your own domain from any registrar, GoDaddy included. The repository stays where it is; only DNS, one GitHub setting and two lines of config change. Below, `example.com` stands for your domain.
 
