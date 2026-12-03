@@ -95,6 +95,15 @@
   </g>
 </svg>
 
+<!-- Boot-up opening: a blackout layer over the whole intro that flickers off like a
+     device powering on, plus a blue spark/surge flash. Both only
+     animate opacity, so they stay on the GPU. The blackout starts opaque, so the
+     first paint is dark even before the script runs. -->
+<div id="gi-power" aria-hidden="true"
+     style="position:fixed;inset:0;z-index:201;pointer-events:none;background:#080808"></div>
+<div id="gi-power-flash" aria-hidden="true"
+     style="position:fixed;inset:0;z-index:202;pointer-events:none;opacity:0"></div>
+
 <style is:global>
   body[data-theme="gray"] .grid-host {
     display: none !important;
@@ -140,6 +149,36 @@
     opacity: 0;
   }
   html.gi-skip-intro .gi-lens-layer { display: none !important; }
+  html.gi-skip-intro #gi-power,
+  html.gi-skip-intro #gi-power-flash { display: none !important; }
+
+  #gi-power, #gi-power-flash { will-change: opacity; }
+
+  /* Floor wave: a horizontal band of light at the headset that opens up and down
+     (scaleY only). 200vh tall so it still covers the screen at scale 1. */
+  .gi-wave {
+    position: absolute;
+    left: 0;
+    top: -50vh;
+    width: 100%;
+    height: 200vh;
+    background: linear-gradient(to bottom,
+      #080808 0%,
+      #080808 46%,
+      rgba(162, 188, 255, 0.22) 48.5%,
+      rgba(8, 8, 8, 0) 49.3%,
+      rgba(8, 8, 8, 0) 50.7%,
+      rgba(162, 188, 255, 0.22) 51.5%,
+      #080808 54%,
+      #080808 100%);
+    will-change: transform;
+  }
+  #gi-power-flash {
+    background: radial-gradient(ellipse 60% 45% at 50% 50%,
+      rgba(220, 230, 255, 0.85) 0%,
+      rgba(162, 188, 255, 0.35) 40%,
+      rgba(162, 188, 255, 0) 75%);
+  }
 
   #gi-intro-layer, #gi-headset-rim, .gi-lens-layer { will-change: transform, opacity; }
   #gi-grid-host { will-change: opacity; }
@@ -172,7 +211,10 @@
   const HW = 1280;
   const HH = 702;
 
-  // Timeline (ms). The headset starts pulsing once the grid has played for a while.
+  // Timeline (ms). First the headset "boots": a spark and a flicker until the power
+  // comes on at POWER_ON, the floor lights up from the headset and the wordmark
+  // switches on letter by letter. Then the headset pulses and the portal opens.
+  const POWER_ON = 650;
   const HEADSET_START_DELAY = 1400;
   const GRID_FADE_DURATION  = 600;
   const T_PULSE1  = 400;   // grow to 1.18×
@@ -190,6 +232,89 @@
     document.getElementById('gi-headset-rim')?.remove();
     document.getElementById('gi-glow')?.remove();
     document.getElementById('gi-wordmark')?.remove();
+    document.getElementById('gi-power')?.remove();
+    document.getElementById('gi-power-flash')?.remove();
+  }
+
+  // Floor: a dark layer over the grid with a clear band at the headset; the band
+  // opens up and down (transform: scaleY only, GPU) so the floor lights up from the
+  // headset, with a faint blue light front at each edge. Letters: the wordmark pieces
+  // switch on one by one like a neon sign, the E stuttering before it catches.
+  function playWave(gridHost: HTMLElement, wordmark: SVGSVGElement | null) {
+    const reduceMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
+    if (reduceMotion) return;
+
+    const wave = document.createElement('div');
+    wave.className = 'gi-wave';
+    gridHost.insertBefore(wave, gridHost.querySelector('.gi-grid-fade'));
+    // Holds until POWER_ON, then the wave rolls out in 800 ms. The vertical band's
+    // clear part is ±0.7 % of 200vh, so scaleY(40) opens it past the screen edges.
+    const WAVE_ROLL = 800;
+    wave.animate([
+      { transform: 'scaleY(1)', offset: 0 },
+      { transform: 'scaleY(1)', offset: POWER_ON / (POWER_ON + WAVE_ROLL), easing: 'cubic-bezier(0.3, 0, 0.2, 1)' },
+      { transform: 'scaleY(40)', offset: 1 },
+    ], { duration: POWER_ON + WAVE_ROLL, fill: 'forwards' });
+
+    const parts = wordmark ? Array.from(wordmark.querySelectorAll('g > path, g > rect')) : [];
+    // DOM order: N, I, P, E, T, then the icon (frame, S, two rects, frame overlay).
+    const [N, I, P, E, T, ...icon] = parts;
+    const on = (els: (Element | undefined)[], delay: number) => els.forEach((el) =>
+      el?.animate([{ opacity: 0 }, { opacity: 1 }], { delay: POWER_ON + delay, duration: 30, fill: 'both' }));
+    on(icon, 0);
+    on([T], 110);
+    E?.animate([
+      { opacity: 0,   offset: 0 },
+      { opacity: 1,   offset: 0.1 },
+      { opacity: 1,   offset: 0.3 },
+      { opacity: 0.1, offset: 0.4 },
+      { opacity: 0.1, offset: 0.6 },
+      { opacity: 1,   offset: 0.7 },
+      { opacity: 1,   offset: 1 },
+    ], { delay: POWER_ON + 200, duration: 260, fill: 'both' });
+    on([P], 310);
+    on([I], 420);
+    on([N], 520);
+  }
+
+  // Blackout opacity: 1 = power off (dark), 0 = lights on. Each pair of nearby
+  // offsets is a hard cut, like a lamp snapping on and off. The bright flash is
+  // used only twice (spark, then the surge), well under 3 flashes per second.
+  function playPowerOn(blackout: HTMLElement | null, flash: HTMLElement | null) {
+    const reduceMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
+    if (reduceMotion) {
+      blackout?.animate([{ opacity: 1 }, { opacity: 0 }], { delay: 300, duration: 500, easing: 'ease-out', fill: 'forwards' });
+      return;
+    }
+    const at = (ms: number) => ms / POWER_ON;
+    const SPARK = 110;
+    blackout?.animate([
+      { opacity: 1,    offset: 0 },
+      { opacity: 1,    offset: at(SPARK) },
+      { opacity: 0,    offset: at(SPARK + 10) },  // spark
+      { opacity: 0,    offset: at(SPARK + 60) },
+      { opacity: 1,    offset: at(SPARK + 70) },
+      { opacity: 1,    offset: at(380) },
+      { opacity: 0.25, offset: at(390) },         // flicker
+      { opacity: 0.25, offset: at(440) },
+      { opacity: 1,    offset: at(450) },
+      { opacity: 1,    offset: at(POWER_ON - 10) },
+      { opacity: 0,    offset: 1 },               // power on, stays on
+    ], { duration: POWER_ON, fill: 'forwards' });
+
+    // Spark at the first blink, then a surge when the power comes on that settles down.
+    const SURGE_FADE = 650;
+    const total = POWER_ON + SURGE_FADE;
+    const t = (ms: number) => ms / total;
+    flash?.animate([
+      { opacity: 0,    offset: 0 },
+      { opacity: 0,    offset: t(SPARK) },
+      { opacity: 0.55, offset: t(SPARK + 10), easing: 'ease-out' },
+      { opacity: 0,    offset: t(SPARK + 130) },
+      { opacity: 0,    offset: t(POWER_ON - 10) },
+      { opacity: 0.4,  offset: t(POWER_ON), easing: 'ease-out' },
+      { opacity: 0,    offset: 1 },
+    ], { duration: total, fill: 'forwards' });
   }
 
   function runIntro() {
@@ -239,7 +364,9 @@
     cover?.remove();
     headsetRim.removeAttribute('visibility');
 
+    playWave(gridHost, wordmark);
     gridPlane.classList.add('is-animating');
+    playPowerOn(document.getElementById('gi-power'), document.getElementById('gi-power-flash'));
 
     // Web Animations on transform/opacity run on the compositor (GPU), not per-frame JS.
     const scaleKeyframes: Keyframe[] = [
@@ -265,15 +392,14 @@
     const HERO_IN     = HEADSET_START_DELAY + T_MID;
     const at = (ms: number, end: number) => ms / end;
 
-    // Glow: flickers on like a screen powering up, flares on the pulse, then
-    // fades as the portal opens.
+    // Glow: dim while the power flickers (the blackout lets it through in blinks),
+    // flares when the power comes on, flares again on the pulse, then fades as
+    // the portal opens.
     glow?.animate([
-      { opacity: 0,    offset: 0 },
-      { opacity: 0,    offset: at(700, HERO_IN) },
-      { opacity: 0.55, offset: at(820, HERO_IN) },
-      { opacity: 0.15, offset: at(900, HERO_IN) },
-      { opacity: 0.7,  offset: at(980, HERO_IN) },
-      { opacity: 0.35, offset: at(1050, HERO_IN), easing: 'ease-out' },
+      { opacity: 0.5,  offset: 0 },
+      { opacity: 0.5,  offset: at(POWER_ON - 10, HERO_IN) },
+      { opacity: 1,    offset: at(POWER_ON + 80, HERO_IN), easing: 'ease-out' },
+      { opacity: 0.75, offset: at(POWER_ON + 500, HERO_IN), easing: EASE_IN_OUT_CUBIC },
       { opacity: 0.85, offset: at(PULSE_START, HERO_IN), easing: EASE_IN_OUT_CUBIC },
       { opacity: 1,    offset: at(PULSE_PEAK, HERO_IN), easing: EASE_IN_OUT_CUBIC },
       { opacity: 0.75, offset: at(PULSE_END, HERO_IN), easing: 'ease-in' },
@@ -282,12 +408,12 @@
 
     // Wordmark: fades in inside the lens, holds through the pulse, then fades
     // early in the expansion so the viewer flies through it.
-    const WORDMARK_IN  = 500;
+    const WORDMARK_IN  = POWER_ON;
     const WORDMARK_OUT = PULSE_END + 350;
     wordmark?.animate([
       { opacity: 0, offset: 0 },
       { opacity: 0, offset: at(WORDMARK_IN, WORDMARK_OUT), easing: 'ease-out' },
-      { opacity: 1, offset: at(WORDMARK_IN + 500, WORDMARK_OUT) },
+      { opacity: 1, offset: at(WORDMARK_IN + 20, WORDMARK_OUT) },
       { opacity: 1, offset: at(PULSE_END, WORDMARK_OUT), easing: 'ease-in' },
       { opacity: 0, offset: 1 },
     ], { duration: WORDMARK_OUT, fill: 'forwards' });
