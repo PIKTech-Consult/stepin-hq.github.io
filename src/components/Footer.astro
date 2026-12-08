@@ -40,9 +40,6 @@ const homeUrl = getRelativeLocaleUrl(locale, '/');
           <p class="font-onest text-sm text-[#2E251F]/60 leading-relaxed max-w-xs">
             {t.footer.tagline}
           </p>
-          <p class="font-onest text-xs text-[#2E251F]/40 mt-6">
-            {t.footer.copyright}
-          </p>
         </div>
 
         <!-- Back link -->
@@ -53,6 +50,13 @@ const homeUrl = getRelativeLocaleUrl(locale, '/');
           {t.gallery.footer_back_to_main}
 </a>
       </div>
+
+      <!-- Copyright and cookie settings, centred -->
+      <p class="font-onest text-xs text-[#2E251F]/50 text-center mt-8 pt-6 border-t border-[#2E251F]/10">
+        {t.footer.copyright}
+        <span aria-hidden="true" class="hidden sm:inline mx-2">·</span>
+        <button type="button" data-cookie-settings class="block mx-auto sm:inline mt-2 sm:mt-0 underline underline-offset-2 hover:text-[#2E251F] transition-colors cursor-pointer">{t.cookies.footer_link}</button>
+      </p>
     </div>
   </footer>
 ) : (
@@ -122,10 +126,12 @@ const homeUrl = getRelativeLocaleUrl(locale, '/');
       </nav>
     </div>
 
-    <!-- Copyright -->
+    <!-- Copyright and cookie settings, centred -->
     <div class="pt-6">
-      <p class={`font-onest text-xs ${isDark ? 'text-[#CDD4E4]' : 'text-[#4A4F5C]'}`}>
+      <p class={`font-onest text-xs text-center ${isDark ? 'text-[#CDD4E4]' : 'text-[#4A4F5C]'}`}>
         {t.footer.copyright}
+        <span aria-hidden="true" class="hidden sm:inline mx-2">·</span>
+        <button type="button" data-cookie-settings class={`block mx-auto sm:inline mt-2 sm:mt-0 underline underline-offset-2 transition-colors cursor-pointer ${isDark ? 'hover:text-white' : 'hover:text-[#141414]'}`}>{t.cookies.footer_link}</button>
       </p>
     </div>
   </div>

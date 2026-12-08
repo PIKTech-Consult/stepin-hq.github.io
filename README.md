@@ -196,10 +196,10 @@ To check a preview after deploying, paste the URL into [LinkedIn Post Inspector]
 
 ## Analytics (Google Tag Manager)
 
-The site loads the marketing team's Google Tag Manager container. Everything that runs through it (Google Analytics, ads tracking, the cookie banner) is configured **in their GTM dashboard**, not in this repo.
+The site loads the marketing team's Google Tag Manager container. The tags that run through it (GA4, Google Ads, Meta Pixel) are configured **in their GTM dashboard**, not in this repo. The cookie banner is part of the site (see [Cookie banner](#cookie-banner-consent)) and tells GTM what each visitor allowed.
 
 - **Container ID:** `GTM_ID` in [src/site.config.ts](src/site.config.ts). Set it to `''` to switch GTM off.
-- **Where:** the snippet is the first thing in `<head>` of every page that uses `BaseLayout` (main, gallery, 404). The CMS admin page doesn't load it.
+- **Where:** the snippet comes right after the consent defaults at the top of `<head>` of every page that uses `BaseLayout` (main, gallery, 404). The CMS admin page doesn't load it.
 - **Built site only:** it is left out of `npm run dev`, so local testing doesn't reach their statistics. `npm run preview` does include it.
 - **Events the site sends** (via `window.dataLayer`):
 
@@ -208,9 +208,25 @@ The site loads the marketing team's Google Tag Manager container. Everything tha
   | (GTM's own page view) | first page load | — |
   | `virtual_page_view` | every page change without a reload (View Transitions: language switch, gallery link) | `page_location`, `page_path`, `page_title` |
   | `generate_lead` | a contact form was sent successfully | `form_id` (`main-contact-modal` or the gallery modal), `project_type` (dropdown choice, main page only) |
+  | `stepin_consent_update` | every full page load (saved choice, or "denied" if none) and every change in the banner | `marketing_consent`, `analytics_consent` (`granted` / `denied`) |
 
   No names, emails or messages are sent to GTM.
-- **For the marketing team:** count page views with a page-view trigger **plus** a "Custom Event = `virtual_page_view`" trigger (or GTM's "History Change" trigger), otherwise in-site navigation is missed. Use "Custom Event = `generate_lead`" for conversions. Consent (the cookie banner) is set up inside the container.
+- **For the marketing team:** count page views with a page-view trigger **plus** a "Custom Event = `virtual_page_view`" trigger (or GTM's "History Change" trigger), otherwise in-site navigation is missed. Use "Custom Event = `generate_lead`" for conversions. Consent is described below.
+
+
+### Cookie banner (consent)
+
+[src/components/CookieConsent.astro](src/components/CookieConsent.astro) shows a banner on every page (main, gallery, 404, both languages) until the visitor picks **Accept all**, **Reject non-essential**, or **Settings** (separate Analytics and Marketing switches). On the main page it waits until the intro has finished. The choice is kept in the browser (`localStorage` key `stepin-consent`), so it holds across pages and visits. **Cookie settings** in both footers opens the banner again to change it. Texts: CMS → Main page → Cookie banner (`cookies` in `main.json`).
+
+How it reaches GTM (the script at the top of `<head>` in `BaseLayout.astro`, which runs before GTM loads):
+
+- **Google Consent Mode v2:** `analytics_storage`, `ad_storage`, `ad_user_data` and `ad_personalization` start as `denied`. A saved choice is sent straight away as a `consent update`; a new or changed choice is sent the moment it is saved. Analytics → `analytics_storage`; Marketing → the three `ad_*` values.
+- **Meta Pixel:** the `stepin_consent_update` event (table above) with `marketing_consent: 'granted'` only when Marketing is allowed, otherwise `'denied'` (also when no choice has been made yet).
+- **Withdrawing:** switching a category off also deletes the cookies those tags left on the domain (`_ga*`, `_gid` for Analytics; `_gcl_*`, `_fbp`, `_fbc` for Marketing).
+
+**For the marketing team:** GA4 and Google Ads tags follow Consent Mode by themselves (built-in consent checks). For the Meta Pixel, add a Data Layer Variable `marketing_consent` and fire the Pixel only when it equals `granted`, using "Custom Event = `stepin_consent_update`" as the trigger for the first page view (so it also fires right after someone accepts). The existing `virtual_page_view` and `generate_lead` events stay as they are.
+
+**When the tools change** (e.g. a new tracking service): update the category descriptions in the CMS so visitors know what they agree to. To ask everyone again (e.g. after a big change), bump `v: 1` to `v: 2` in both the `<head>` script and `window.stepinConsent.set`.
 
 ---
 

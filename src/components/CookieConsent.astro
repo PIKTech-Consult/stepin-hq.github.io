@@ -1,0 +1,302 @@
+---
+// Cookie banner: "Accept all", "Reject non-essential" and "Settings" (analytics and
+// marketing toggles). The choice is kept in localStorage ('stepin-consent') and sent to
+// Google Tag Manager by window.stepinConsent, defined in BaseLayout's <head> (Consent
+// Mode v2 + the 'stepin_consent_update' event). Any element with data-cookie-settings
+// (the footer link) reopens it. Texts: "cookies" in src/i18n/main.json (CMS: Main page →
+// Cookie banner).
+import { useTranslations } from '../i18n';
+
+interface Props {
+  variant?: 'dark' | 'light';
+}
+const { variant = 'dark' } = Astro.props;
+const t = useTranslations(Astro.currentLocale).cookies;
+---
+
+<!-- Light dim behind the banner: makes it stand out, but lets clicks and scrolling through. -->
+<div class={`cc-dim cc-dim--${variant}`} data-cc-dim aria-hidden="true" hidden></div>
+
+<div
+  id="cookie-consent"
+  class={`cc cc--${variant}`}
+  role="dialog"
+  aria-modal="false"
+  aria-labelledby="cc-title"
+  aria-describedby="cc-text"
+  hidden
+>
+  <p id="cc-title" class="cc-title">{t.title}</p>
+  <p id="cc-text" class="cc-text">{t.text}</p>
+
+  <div class="cc-settings" data-cc-settings hidden>
+    <div class="cc-row">
+      <div>
+        <p class="cc-row-title">{t.necessary_title}</p>
+        <p class="cc-row-text">{t.necessary_body}</p>
+      </div>
+      <span class="cc-always">{t.always_on}</span>
+    </div>
+    <div class="cc-row">
+      <div>
+        <p class="cc-row-title" id="cc-analytics-label">{t.analytics_title}</p>
+        <p class="cc-row-text">{t.analytics_body}</p>
+      </div>
+      <button type="button" class="cc-switch" role="switch" aria-checked="false" aria-labelledby="cc-analytics-label" data-cc-toggle="analytics"><span></span></button>
+    </div>
+    <div class="cc-row">
+      <div>
+        <p class="cc-row-title" id="cc-marketing-label">{t.marketing_title}</p>
+        <p class="cc-row-text">{t.marketing_body}</p>
+      </div>
+      <button type="button" class="cc-switch" role="switch" aria-checked="false" aria-labelledby="cc-marketing-label" data-cc-toggle="marketing"><span></span></button>
+    </div>
+  </div>
+
+  <div class="cc-actions">
+    <button type="button" class="cc-btn cc-btn--main" data-cc="reject">{t.reject}</button>
+    <button type="button" class="cc-btn cc-btn--main" data-cc="accept">{t.accept_all}</button>
+    <button type="button" class="cc-btn cc-btn--ghost" data-cc="settings">{t.settings}</button>
+    <button type="button" class="cc-btn cc-btn--ghost" data-cc="save" hidden>{t.save}</button>
+  </div>
+</div>
+
+<style>
+  .cc {
+    position: fixed;
+    z-index: 900; /* above the mobile sticky CTA (60) and the intro (200), below the contact modal (1000) */
+    left: 16px;
+    right: 16px;
+    bottom: 16px;
+    max-height: calc(100dvh - 32px);
+    overflow-y: auto;
+    padding: 20px;
+    border-radius: 16px;
+    font-family: 'Onest', sans-serif;
+    box-shadow: 0 20px 60px rgba(0, 0, 0, 0.35);
+    animation: cc-in 0.35s ease-out;
+  }
+  .cc[hidden] { display: none; }
+  .cc-dim {
+    position: fixed;
+    inset: 0;
+    z-index: 899;
+    pointer-events: none; /* the page stays usable */
+    animation: cc-dim-in 0.35s ease-out;
+  }
+  .cc-dim[hidden] { display: none; }
+  .cc-dim--dark { background: rgba(0, 0, 0, 0.7); }
+  .cc-dim--light { background: rgba(46, 37, 31, 0.5); }
+  @keyframes cc-dim-in {
+    from { opacity: 0; }
+    to { opacity: 1; }
+  }
+  @media (min-width: 640px) {
+    /* Centred at the bottom on larger screens */
+    .cc { left: 0; right: 0; bottom: 24px; margin: 0 auto; width: min(560px, calc(100% - 48px)); padding: 24px; }
+  }
+  @keyframes cc-in {
+    from { opacity: 0; transform: translateY(16px); }
+    to { opacity: 1; transform: none; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .cc, .cc-dim { animation: none; }
+  }
+
+  .cc-title { font-weight: 700; font-size: 16px; margin: 0 0 8px; }
+  .cc-text { font-size: 13px; line-height: 1.55; margin: 0; }
+
+  .cc-settings { margin-top: 16px; display: flex; flex-direction: column; gap: 12px; }
+  .cc-settings[hidden] { display: none; }
+  .cc-row { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding-top: 12px; border-top: 1px solid var(--cc-line); }
+  .cc-row-title { font-weight: 600; font-size: 14px; margin: 0 0 2px; }
+  .cc-row-text { font-size: 12px; line-height: 1.5; margin: 0; }
+  .cc-always { font-size: 12px; font-weight: 600; white-space: nowrap; }
+
+  .cc-switch {
+    flex: none;
+    position: relative;
+    width: 44px;
+    height: 26px;
+    border-radius: 999px;
+    border: 0;
+    padding: 0;
+    cursor: pointer;
+    background: var(--cc-off);
+    transition: background-color 0.2s;
+  }
+  .cc-switch span {
+    position: absolute;
+    top: 3px;
+    left: 3px;
+    width: 20px;
+    height: 20px;
+    border-radius: 50%;
+    background: #fff;
+    transition: transform 0.2s;
+  }
+  .cc-switch[aria-checked='true'] { background: var(--cc-on); }
+  .cc-switch[aria-checked='true'] span { transform: translateX(18px); }
+
+  .cc-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 18px; }
+  .cc-btn {
+    flex: 1 1 auto;
+    font-family: inherit;
+    font-weight: 500;
+    font-size: 14px;
+    padding: 11px 18px;
+    border-radius: 999px;
+    cursor: pointer;
+    white-space: nowrap;
+    transition: background-color 0.2s, border-color 0.2s;
+  }
+  .cc-btn[hidden] { display: none; }
+  /* "Accept all" and "Reject non-essential" look the same on purpose (EU rule: refusing
+     must be as easy as accepting). */
+  .cc-btn--main { border: 1px solid transparent; }
+  .cc-btn--ghost { background: transparent; }
+  .cc-switch:focus-visible,
+  .cc-btn:focus-visible { outline: 2px solid var(--cc-on); outline-offset: 2px; }
+
+  /* Main page (dark) */
+  .cc--dark {
+    --cc-line: rgba(255, 255, 255, 0.08);
+    --cc-off: rgba(255, 255, 255, 0.18);
+    --cc-on: #a2bcff;
+    background: #161616;
+    color: #edf2ff;
+    border: 1px solid rgba(255, 255, 255, 0.1);
+  }
+  .cc--dark .cc-text, .cc--dark .cc-row-text { color: #cdd4e4; }
+  .cc--dark .cc-switch[aria-checked='true'] span { background: #141414; }
+  .cc--dark .cc-btn--main { background: #fff; color: #141414; }
+  .cc--dark .cc-btn--main:hover { background: #edf2ff; }
+  .cc--dark .cc-btn--ghost { color: #ecf0f9; border: 1px solid rgba(255, 255, 255, 0.3); }
+  .cc--dark .cc-btn--ghost:hover { border-color: rgba(255, 255, 255, 0.6); background: rgba(255, 255, 255, 0.06); }
+
+  /* Gallery (cream) */
+  .cc--light {
+    --cc-line: rgba(46, 37, 31, 0.12);
+    --cc-off: rgba(46, 37, 31, 0.22);
+    --cc-on: #2e251f;
+    background: #faf9ee;
+    color: #2e251f;
+    border: 1px solid #d8d1ca;
+    box-shadow: 0 20px 60px rgba(46, 37, 31, 0.18);
+  }
+  .cc--light .cc-text, .cc--light .cc-row-text { color: #6f6158; }
+  .cc--light .cc-btn--main { background: #2e251f; color: #faf9ee; }
+  .cc--light .cc-btn--main:hover { background: #474339; }
+  .cc--light .cc-btn--ghost { color: #2e251f; border: 1px solid #bb9880; }
+  .cc--light .cc-btn--ghost:hover { background: rgba(187, 152, 128, 0.12); }
+</style>
+
+<script>
+  type Choice = { analytics: boolean; marketing: boolean };
+  type ConsentApi = { get(): Choice | null; set(analytics: boolean, marketing: boolean): Choice };
+  const api = () => (window as unknown as { stepinConsent?: ConsentApi }).stepinConsent;
+
+  // Cookies the Google and Meta tags set on this domain. Removed when consent is
+  // withdrawn so they stop identifying the visitor (the tags won't set new ones).
+  const ANALYTICS_COOKIES = /^(_ga|_ga_.*|_gid|_gat.*)$/;
+  const MARKETING_COOKIES = /^(_gcl_.*|_fbp|_fbc)$/;
+  function deleteCookies(pattern: RegExp) {
+    const host = location.hostname;
+    const domains = ['', host, '.' + host, '.' + host.split('.').slice(-2).join('.')];
+    document.cookie.split(';').forEach((c) => {
+      const name = c.split('=')[0].trim();
+      if (!pattern.test(name)) return;
+      domains.forEach((d) => {
+        document.cookie = `${name}=; Max-Age=0; path=/${d ? '; domain=' + d : ''}`;
+      });
+    });
+  }
+
+  // Don't cover the main-page intro: wait until it has removed its overlay.
+  function afterIntro(fn: () => void) {
+    const html = document.documentElement;
+    const running = () =>
+      html.classList.contains('intro-playing') ||
+      (!!document.getElementById('gi-intro-layer') && !html.classList.contains('gi-skip-intro'));
+    if (!running()) return fn();
+    const mo = new MutationObserver(() => {
+      if (!running()) {
+        mo.disconnect();
+        fn();
+      }
+    });
+    mo.observe(html, { attributes: true, attributeFilter: ['class'], childList: true, subtree: true });
+  }
+
+  function init() {
+    const root = document.getElementById('cookie-consent');
+    const consent = api();
+    if (!root || !consent) return;
+
+    const dim = document.querySelector<HTMLElement>('[data-cc-dim]');
+    const settings = root.querySelector<HTMLElement>('[data-cc-settings]')!;
+    const btn = (name: string) => root.querySelector<HTMLButtonElement>(`[data-cc="${name}"]`)!;
+    const toggles = root.querySelectorAll<HTMLButtonElement>('[data-cc-toggle]');
+    const toggle = (name: string) => root.querySelector<HTMLButtonElement>(`[data-cc-toggle="${name}"]`)!;
+    const isOn = (name: string) => toggle(name).getAttribute('aria-checked') === 'true';
+
+    function showSettings(open: boolean) {
+      settings.hidden = !open;
+      btn('settings').hidden = open;
+      btn('save').hidden = !open;
+    }
+
+    function open(withSettings: boolean) {
+      const saved = consent!.get();
+      toggle('analytics').setAttribute('aria-checked', String(!!saved?.analytics));
+      toggle('marketing').setAttribute('aria-checked', String(!!saved?.marketing));
+      showSettings(withSettings);
+      root!.hidden = false;
+      if (dim) dim.hidden = false;
+    }
+
+    function close() {
+      root!.hidden = true;
+      if (dim) dim.hidden = true;
+    }
+
+    function choose(analytics: boolean, marketing: boolean) {
+      const before = consent!.get();
+      consent!.set(analytics, marketing);
+      if (before?.analytics && !analytics) deleteCookies(ANALYTICS_COOKIES);
+      if (before?.marketing && !marketing) deleteCookies(MARKETING_COOKIES);
+      close();
+    }
+
+    btn('accept').onclick = () => choose(true, true);
+    btn('reject').onclick = () => choose(false, false);
+    btn('save').onclick = () => choose(isOn('analytics'), isOn('marketing'));
+    btn('settings').onclick = () => {
+      showSettings(true);
+      toggles[0].focus();
+    };
+    toggles.forEach((el) => {
+      el.onclick = () => el.setAttribute('aria-checked', String(el.getAttribute('aria-checked') !== 'true'));
+    });
+    // Escape closes the banner only once a choice exists (a first-time visitor has to choose).
+    root.onkeydown = (e) => {
+      if (e.key === 'Escape' && consent!.get()) close();
+    };
+
+    (root as HTMLElement & { ccOpen?: typeof open }).ccOpen = open;
+    if (!consent.get()) afterIntro(() => open(false));
+  }
+
+  // Footer "Cookie settings" link (and anything else with data-cookie-settings).
+  document.addEventListener('click', (e) => {
+    const trigger = (e.target as Element | null)?.closest?.('[data-cookie-settings]');
+    if (!trigger) return;
+    e.preventDefault();
+    const root = document.getElementById('cookie-consent') as (HTMLElement & { ccOpen?: (s: boolean) => void }) | null;
+    if (!root?.ccOpen) return;
+    root.ccOpen(true);
+    root.querySelector<HTMLElement>('[data-cc-toggle]')?.focus();
+  });
+
+  document.addEventListener('astro:page-load', init);
+</script>
