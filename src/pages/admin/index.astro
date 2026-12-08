@@ -226,6 +226,22 @@ export const prerender = true;
           text('Link: How it works', 'nav_how_it_works'),
           text('Link: Gallery', 'nav_gallery'),
         ], '{{fields.copyright}}'),
+        section('Cookie banner (all pages, including the gallery)', 'cookies', [
+          text('Title', 'title'),
+          longText('Text', 'text'),
+          text('Button: Accept all', 'accept_all'),
+          text('Button: Reject non-essential', 'reject', 'Keep it as easy to find as "Accept all" (EU rule).'),
+          text('Button: Settings', 'settings'),
+          text('Button: Save choices', 'save'),
+          text('Necessary: title', 'necessary_title'),
+          longText('Necessary: description', 'necessary_body'),
+          text('Necessary: "always on" label', 'always_on'),
+          text('Analytics: title', 'analytics_title'),
+          longText('Analytics: description', 'analytics_body'),
+          text('Marketing: title', 'marketing_title'),
+          longText('Marketing: description', 'marketing_body'),
+          text('Footer link', 'footer_link'),
+        ], '{{fields.title}}', 'Only the texts. Which tools run for each category is set up in Google Tag Manager.'),
       ];
 
       // ── Gallery page ─────────────────────────────────────────────────────────────────

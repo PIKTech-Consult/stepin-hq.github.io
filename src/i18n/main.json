@@ -151,6 +151,22 @@
       "nav_features": "Features",
       "nav_how_it_works": "How it Works",
       "nav_gallery": "Gallery"
+    },
+    "cookies": {
+      "title": "Cookies on STEPIN",
+      "text": "We use necessary storage to make this site work. With your permission we also use analytics cookies to see how the site is used, and marketing cookies (Google Ads, Meta) to measure and improve our ads. You can change your choice at any time under \"Cookie settings\" at the bottom of the page.",
+      "accept_all": "Accept all",
+      "reject": "Reject non-essential",
+      "settings": "Settings",
+      "save": "Save choices",
+      "necessary_title": "Necessary",
+      "necessary_body": "Remember your cookie choice and keep the site working.",
+      "always_on": "Always on",
+      "analytics_title": "Analytics",
+      "analytics_body": "Google Analytics: statistics about visits and pages viewed, so we can improve the site.",
+      "marketing_title": "Marketing",
+      "marketing_body": "Google Ads and Meta (Facebook, Instagram): measure which ads lead to visits and inquiries, and show more relevant ads.",
+      "footer_link": "Cookie settings"
     }
   },
   "bg": {
@@ -305,6 +321,22 @@
       "nav_features": "Функции",
       "nav_how_it_works": "Как работи",
       "nav_gallery": "Галерия"
+    },
+    "cookies": {
+      "title": "Бисквитки в STEPIN",
+      "text": "Използваме необходими технологии, за да работи сайтът. С ваше съгласие използваме и аналитични бисквитки, за да виждаме как се използва сайтът, и маркетингови бисквитки (Google Ads, Meta), за да измерваме и подобряваме рекламите си. Можете да промените избора си по всяко време от „Настройки за бисквитки“ в долната част на страницата.",
+      "accept_all": "Приемам всички",
+      "reject": "Отказвам незадължителните",
+      "settings": "Настройки",
+      "save": "Запазване на избора",
+      "necessary_title": "Необходими",
+      "necessary_body": "Запомнят избора ви за бисквитки и поддържат работата на сайта.",
+      "always_on": "Винаги включени",
+      "analytics_title": "Аналитични",
+      "analytics_body": "Google Analytics: статистика за посещенията и разгледаните страници, за да подобряваме сайта.",
+      "marketing_title": "Маркетингови",
+      "marketing_body": "Google Ads и Meta (Facebook, Instagram): измерват кои реклами водят до посещения и запитвания и показват по-подходящи реклами.",
+      "footer_link": "Настройки за бисквитки"
     }
   }
 }

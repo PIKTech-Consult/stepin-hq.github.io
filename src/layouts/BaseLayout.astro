@@ -3,6 +3,7 @@ import '../styles/global.css';
 import { ViewTransitions } from 'astro:transitions';
 import ScrollReveal from '../components/ScrollReveal.astro';
 import CardGlow from '../components/CardGlow.astro';
+import CookieConsent from '../components/CookieConsent.astro';
 import { GTM_ID } from '../site.config';
 
 interface Props {
@@ -54,6 +55,58 @@ const gtmId = import.meta.env.PROD ? GTM_ID : '';
 <!doctype html>
 <html lang={locale}>
   <head>
+    <!-- Cookie consent (Google Consent Mode v2). Must run before GTM: everything is
+         "denied" until the visitor chooses; a saved choice is applied straight away.
+         Also tells GTM the marketing choice (for Meta Pixel) on every full page load.
+         The banner (CookieConsent.astro) saves new choices through window.stepinConsent. -->
+    <script is:inline>
+      (function () {
+        var KEY = 'stepin-consent';
+        window.dataLayer = window.dataLayer || [];
+        function gtag() { window.dataLayer.push(arguments); }
+        gtag('consent', 'default', {
+          analytics_storage: 'denied',
+          ad_storage: 'denied',
+          ad_user_data: 'denied',
+          ad_personalization: 'denied',
+        });
+        gtag('set', 'ads_data_redaction', true);
+
+        function read() {
+          try {
+            var c = JSON.parse(localStorage.getItem(KEY) || 'null');
+            return c && c.v === 1 ? c : null;
+          } catch (e) { return null; }
+        }
+        function signal(c) {
+          var a = !!(c && c.analytics), m = !!(c && c.marketing);
+          if (c) {
+            gtag('consent', 'update', {
+              analytics_storage: a ? 'granted' : 'denied',
+              ad_storage: m ? 'granted' : 'denied',
+              ad_user_data: m ? 'granted' : 'denied',
+              ad_personalization: m ? 'granted' : 'denied',
+            });
+          }
+          window.dataLayer.push({
+            event: 'stepin_consent_update',
+            marketing_consent: m ? 'granted' : 'denied',
+            analytics_consent: a ? 'granted' : 'denied',
+          });
+        }
+
+        signal(read());
+        window.stepinConsent = {
+          get: read,
+          set: function (analytics, marketing) {
+            var c = { v: 1, analytics: !!analytics, marketing: !!marketing, date: new Date().toISOString() };
+            try { localStorage.setItem(KEY, JSON.stringify(c)); } catch (e) {}
+            signal(c);
+            return c;
+          },
+        };
+      })();
+    </script>
     {gtmId && (
       <>
         <!-- Google Tag Manager (container owned by the marketing team; see src/site.config.ts) -->
@@ -180,5 +233,6 @@ const gtmId = import.meta.env.PROD ? GTM_ID : '';
       </script>
     )}
     <CardGlow />
+    <CookieConsent variant={theme === 'gallery' || theme === 'light' ? 'light' : 'dark'} />
   </body>
 </html>
