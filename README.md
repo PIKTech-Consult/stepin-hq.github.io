@@ -383,15 +383,18 @@ Example: add an optional `note` line under the Contact CTA subtitle.
 
 ## Contact forms and lead capture
 
-Both "Request a Demo" (main page) and "Request a Session" (gallery) open `ContactModal.astro`. It POSTs `name`, `email`, `message` and, on the main page, `project` (the "What are you working on?" choice) to `https://api.web3forms.com/submit`, and on success sends a `generate_lead` event to Google Tag Manager. Web3Forms then emails the submission to the address linked to the access key.
+Both "Request a Demo" (main page) and "Request a Session" (gallery) open `ContactModal.astro`. It POSTs `name`, `email`, `message`, the email `subject` (e.g. "New demo request (EN) – step-in.io"), the sender name "STEPIN website" and, on the main page, `project` (the "What are you working on?" choice) to `https://api.web3forms.com/submit`, and on success sends a `generate_lead` event to Google Tag Manager. Web3Forms then emails the submission to the address linked to the access key.
 
-| Form | Component | Web3Forms access key |
-| ---- | --------- | -------------------- |
-| Main page "Request a Demo" | [src/components/ContactCTA.astro](src/components/ContactCTA.astro) | `77915ddd-…` |
-| Gallery "Request a Session" | [src/components/GalleryPage.astro](src/components/GalleryPage.astro) | `3c877b51-…` |
+Both access keys live in [src/site.config.ts](src/site.config.ts) as `FORM_KEYS`. Currently both forms use the same key, created for **contact@step-in.io**, so every lead lands there (the subject tells demo and gallery requests apart):
+
+| Form | Key in `FORM_KEYS` | Email subject set in |
+| ---- | ------------------ | -------------------- |
+| Main page "Request a Demo" | `demo` | [src/components/ContactCTA.astro](src/components/ContactCTA.astro) |
+| Gallery "Request a Session" | `gallery` | [src/components/GalleryPage.astro](src/components/GalleryPage.astro) |
 
 - Web3Forms access keys are public by design (they only allow sending to the pre-registered address), so having them in the source is expected.
-- **To change where leads are emailed**, log in to the Web3Forms dashboard for that key, or create a new key there and replace the `accessKey` prop in the component.
+- **Each key is tied to one inbox.** The code can't name a recipient; it only picks the key. **To change where leads are emailed**, create a key for the new address at [web3forms.com](https://web3forms.com) (the key arrives in that inbox) and replace it in `FORM_KEYS`. Create keys with a shared company address you control (like `contact@step-in.io`), and decide who receives them with that mailbox's forwarding rules. Keys are managed at app.web3forms.com by the inbox's owner (domain restriction, spam settings).
+- A hidden honeypot field (`botcheck`) is ticked only by bots; Web3Forms drops those submissions.
 - Submissions are **not stored** anywhere in this repo or site. The email inbox is the only record. To keep leads in a real CRM (HubSpot, Pipedrive, ...), set up forwarding or a webhook in Web3Forms, or point the `fetch` in `ContactModal.astro` at the CRM's form API.
 
 ### Opening a modal from any element
@@ -402,7 +405,7 @@ Any element with `data-open-modal="<modal id>"` opens that modal:
 <button class="btn-primary" data-open-modal="main-contact-modal">Talk to us</button>
 ```
 
-To add a new form, render another `<ContactModal id="..." accessKey="..." title="..." />`. Each modal wires itself up on `astro:page-load`.
+To add a new form, add a key to `FORM_KEYS` and render another `<ContactModal id="..." accessKey={FORM_KEYS.x} emailSubject="..." title="..." />`. Each modal wires itself up on `astro:page-load`.
 
 ---
 
@@ -464,7 +467,7 @@ No `CNAME` file is needed in the repo: the site is published by GitHub Actions, 
 
 ### If the repository ever moves to another account
 
-Transfer it (Settings → General → Transfer ownership), set **Settings → Pages → Source = GitHub Actions** in the new place, and update the repo name in `public/admin/config.yml` (`backend.repo`) and `src/pages/admin/index.astro` (`REPO`). Without a custom domain, also change `site`/`base` to the new `https://<account>.github.io` and `/<repo-name>`. If the Web3Forms keys belong to the old owner, create new ones and update `accessKey` in `ContactCTA.astro` and `GalleryPage.astro`.
+Transfer it (Settings → General → Transfer ownership), set **Settings → Pages → Source = GitHub Actions** in the new place, and update the repo name in `public/admin/config.yml` (`backend.repo`) and `src/pages/admin/index.astro` (`REPO`). Without a custom domain, also change `site`/`base` to the new `https://<account>.github.io` and `/<repo-name>`. If the Web3Forms keys belong to the old owner, create new ones and update `FORM_KEYS` in `src/site.config.ts`.
 
 ---
 
@@ -482,7 +485,7 @@ Transfer it (Settings → General → Transfer ownership), set **Settings → Pa
 | CMS languages and drafts | `src/pages/admin/index.astro` (`i18n`, `publish_mode`) and `public/admin/config.yml` (`squash_merges`) | Side-by-side `en`/`bg`; drafts via the editorial workflow |
 | Image sizes | `Workflow.astro`, `GalleryPage.astro` | `widths` / `sizes` on `<Image>` and `getImage()` |
 | Decap version | `src/pages/admin/index.astro` | `decap-cms@3.18.0` from unpkg (pinned; bump deliberately and test the CMS) |
-| Form keys | `ContactCTA.astro`, `GalleryPage.astro` | `accessKey` prop |
+| Form keys | `src/site.config.ts` | `FORM_KEYS` (one key per destination inbox) |
 | Brand colours / fonts / breakpoints | `tailwind.config.mjs` | Custom `xs: 390px`, `xl: 1440px`, `2xl: 1920px` |
 | Google Fonts | `src/layouts/BaseLayout.astro` | |
 | Google Tag Manager | `src/site.config.ts` (`GTM_ID`) | Container owned by the marketing team; `''` turns it off |

@@ -1,5 +1,6 @@
 ---
 import ContactModal from './ContactModal.astro';
+import { FORM_KEYS } from '../site.config';
 import { useTranslations } from '../i18n';
 const locale = Astro.currentLocale ?? 'en';
 const t = useTranslations(locale);
@@ -36,7 +37,8 @@ const t = useTranslations(locale);
 
 <ContactModal
   id="main-contact-modal"
-  accessKey="77915ddd-f20d-4462-a66d-95afa009cfb1"
+  accessKey={FORM_KEYS.demo}
+  emailSubject={`New demo request (${locale.toUpperCase()}) – step-in.io`}
   theme="dark"
   title={t.contact_cta.modal_title}
   subtitle={t.contact_cta.modal_subtitle}

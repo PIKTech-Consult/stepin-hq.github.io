@@ -5,6 +5,7 @@ import ContactModal from './ContactModal.astro';
 import { Image, getImage } from 'astro:assets';
 import { useTranslations } from '../i18n';
 import { cmsImage } from '../lib/cmsImage';
+import { FORM_KEYS } from '../site.config';
 
 const locale = Astro.currentLocale ?? 'en';
 const t = useTranslations(locale);
@@ -176,7 +177,8 @@ const brandsGrid = brandCount <= 1 ? 'grid-cols-1' : 'grid-cols-1 lg:grid-cols-2
 
 <ContactModal
   id={modalId}
-  accessKey="3c877b51-6133-49d4-b064-171d8105580f"
+  accessKey={FORM_KEYS.gallery}
+  emailSubject={`New STEP IN Gallery session request (${(Astro.currentLocale ?? 'en').toUpperCase()}) – step-in.io`}
   theme="light"
   titleFontFamily="Antic Didone"
   title={t.gallery.contact_modal.title}
